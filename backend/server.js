@@ -1799,7 +1799,8 @@ const geminiClient = process.env.GEMINI_API_KEY
 
 const getGemini = () => {
   if (!geminiClient) throw new Error('GEMINI_API_KEY is not set in environment variables.');
-  return geminiClient.getGenerativeModel({ model: 'gemini-2.0-flash' });
+  // Google retires model versions; override with GEMINI_MODEL in .env without a code change.
+  return geminiClient.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.5-flash' });
 };
 
 // ─── AI Route: Generate Campaign Message ─────────────────────────────────────

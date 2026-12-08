@@ -1,7 +1,7 @@
 # 🚀 LeadFlow AI
 **The AI-Native CRM & Campaign Orchestration Platform**
 
-LeadFlow is a state-of-the-art SaaS platform built for modern marketing teams. It combines robust lead management, multi-channel campaign deployment, and an intelligent workflow engine—all powered by Google Gemini 2.0 Flash.
+LeadFlow is a state-of-the-art SaaS platform built for modern marketing teams. It combines robust lead management, multi-channel campaign deployment, and an intelligent workflow engine—all powered by Google Gemini 3.5 Flash.
 
 ## ✨ Features
 - **Intelligent Lead Management**: Kanban and Table views with AI-driven Predictive Lead Scoring and Next-Best-Action (NBA) generation.
@@ -14,7 +14,7 @@ LeadFlow is a state-of-the-art SaaS platform built for modern marketing teams. I
 - **Frontend**: React 19, Vite, Lucide-React, Recharts.
 - **Backend**: Node.js, Express.js.
 - **Database / Auth**: Supabase (PostgreSQL).
-- **AI Engine**: `@google/generative-ai` (Gemini 2.0 Flash).
+- **AI Engine**: `@google/generative-ai` (Gemini 3.5 Flash).
 
 ## 🚀 Quick Start (Local Development)
 
