@@ -1,7 +1,8 @@
 services:
   - type: web
     name: leadflow-api
-    env: node
+    runtime: node
+    plan: free
     rootDir: backend
     buildCommand: npm ci --omit=dev
     startCommand: node server.js
@@ -9,15 +10,15 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5050
-      # Generated once by Render. Signing secrets: rotating them logs everyone out.
+      # Secrets: paste the values from backend/.env.render (keep them identical everywhere).
       - key: SESSION_SECRET
-        generateValue: true
+        sync: false
       - key: TRACKING_SECRET
-        generateValue: true
+        sync: false
       - key: META_WEBHOOK_VERIFY_TOKEN
-        generateValue: true
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
       # Set by hand (sync: false). ENCRYPTION_KEY must stay the same forever:
       # copy it from your local backend/.env, never let Render generate a new one.
       - key: ENCRYPTION_KEY
