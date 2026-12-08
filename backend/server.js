@@ -2309,10 +2309,9 @@ app.get('/health', (_req, res) => res.json({ status: 'ok', ts: new Date().toISOS
 // Readiness: also proves the database is reachable (liveness above stays cheap for the host's restarts).
 app.get('/health/ready', async (_req, res) => {
   try {
-    const { error } = await Promise.race([
-      supabase.from('accounts').select('id', { head: true, count: 'estimated' }).limit(1),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000)),
-    ]);
+    // Abort (not just abandon) the query after 5 s so no request is left running.
+    const { error } = await supabase.from('accounts').select('id', { head: true, count: 'estimated' })
+      .limit(1).abortSignal(AbortSignal.timeout(5000));
     if (error) throw error;
     res.json({ status: 'ok', db: 'ok', ts: new Date().toISOString() });
   } catch {
