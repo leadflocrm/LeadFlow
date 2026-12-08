@@ -1,0 +1,232 @@
+/* ══════════════════════════════════════════════
+   ANALYTICS — PDF-Inspired Flat Enterprise UI
+   ══════════════════════════════════════════════ */
+
+.analytics-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ── Page Header ───────────────────────────── */
+.analytics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.analytics-header h1 {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--app-muted);
+  font-family: 'Inter', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding-left: 10px;
+  border-left: 3px solid var(--app-stripe);
+}
+
+/* ── KPI Strip ─────────────────────────────── */
+.kpi-grid {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-surface);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.kpi-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 28px;
+  gap: 5px;
+  border-right: 1px solid var(--app-border);
+}
+.kpi-card:last-child { border-right: none; }
+
+.kpi-label {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+  display: block;
+  margin-bottom: 0;
+}
+
+.kpi-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--app-heading);
+  font-family: 'Poppins', sans-serif;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.kpi-trend {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--app-muted);
+}
+.kpi-trend.positive { color: var(--app-green); }
+
+/* ── Charts Grid ───────────────────────────── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .charts-grid { grid-template-columns: 1fr; }
+}
+
+.chart-container {
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chart-container h3 {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--app-muted);
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-thead);
+  margin: 0;
+  padding-left: 34px;
+  position: relative;
+}
+
+.chart-container h3::before {
+  content: '';
+  position: absolute;
+  left: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 12px;
+  background: var(--app-stripe);
+  border-radius: 1px;
+}
+
+.chart-container > div {
+  padding: 12px 8px 8px 4px;
+  height: 280px;
+}
+
+/* ── Performance Section ───────────────────── */
+.performance-section {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.performance-section h3 {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--app-muted);
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-thead);
+  margin: 0;
+  padding-left: 34px;
+  position: relative;
+}
+
+.performance-section h3::before {
+  content: '';
+  position: absolute;
+  left: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 12px;
+  background: var(--app-stripe);
+  border-radius: 1px;
+}
+
+.performance-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.performance-table th {
+  text-align: left;
+  padding: 8px 24px;
+  color: #6872a0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-thead);
+}
+
+.performance-table td {
+  padding: 11px 24px;
+  border-bottom: 1px solid var(--app-border);
+  font-size: 0.82rem;
+  color: var(--app-text);
+}
+
+.performance-table tr:hover td { background: var(--app-surface2); }
+.performance-table tr:last-child td { border-bottom: none; }
+
+.contribution-bar {
+  width: 100%;
+  height: 5px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.contribution-fill {
+  height: 100%;
+  background: var(--app-accent);
+  opacity: 0.75;
+  border-radius: 3px;
+}
+
+/* ── Loading ───────────────────────────────── */
+.loading-state {
+  height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-muted);
+  font-size: 0.85rem;
+  gap: 10px;
+}
+
+/* ── Recharts overrides ─────────────────────── */
+.recharts-default-tooltip {
+  border: none !important;
+  background: rgba(13,13,32,0.97) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4) !important;
+}
+
+.recharts-legend-item-text {
+  color: rgba(255, 255, 255, 0.6) !important;
+  font-size: 0.75rem !important;
+}
+
+/* ── Scrollbar ──────────────────────────────── */
+.analytics-page::-webkit-scrollbar { width: 4px; }
+.analytics-page::-webkit-scrollbar-thumb { background: var(--app-border); border-radius: 2px; }

@@ -1,0 +1,156 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   THEME TOKENS — light (default) and dark.
+   Every surface, text, border, chrome and chart colour in the app reads these.
+   Dark is its own palette (not an inversion):deeper surfaces, brighter accent
+   and status colours so contrast holds on dark backgrounds.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root, [data-theme="light"] {
+  --ink: 15, 16, 33;                 /* rgb triplet for translucent tints: rgba(var(--ink), .06) */
+
+  --app-bg:        #f5f6fa;
+  --app-surface:   #ffffff;
+  --app-surface2:  #f1f3f9;
+  --app-thead:     #eef0f7;
+  --app-border:    rgba(15, 16, 33, .09);
+  --app-border-strong: rgba(15, 16, 33, .16);
+  --app-accent:    #4f6ef7;
+  --app-accent-strong: #3d5ce6;
+  --app-accent2:   rgba(79, 110, 247, .10);
+  --app-on-accent: #ffffff;
+  --app-text:      #1f2235;
+  --app-heading:   #0e1020;
+  --app-muted:     #5f6986;
+  --app-dim:       #98a1bb;
+
+  --app-green:  #047857;  --app-green-bg:  rgba(5, 150, 105, .12);
+  --app-amber:  #b45309;  --app-amber-bg:  rgba(217, 119, 6, .12);
+  --app-red:    #dc2626;  --app-red-bg:    rgba(220, 38, 38, .10);
+  --app-blue:   #2563eb;  --app-blue-bg:   rgba(37, 99, 235, .10);
+  --app-purple: #7c3aed;  --app-purple-bg: rgba(124, 58, 237, .10);
+  --app-orange: #c2410c;
+
+  /* Navigation chrome */
+  --header-bg:        #ffffff;
+  --header-border:    rgba(15, 16, 33, .08);
+  --header-text:      #1f2235;
+  --header-muted:     #5f6986;
+  --header-control:   #f1f3f9;
+  --header-control-hover: #e8ebf4;
+  --nav-rail-bg:      #f7f8fc;
+  --nav-panel-bg:     #fbfcfe;
+  --nav-border:       rgba(15, 16, 33, .07);
+  --nav-text:         #5f6986;
+  --nav-text-strong:  #1f2235;
+  --nav-label:        #98a1bb;
+  --nav-hover:        rgba(15, 16, 33, .05);
+  --nav-active-bg:    rgba(79, 110, 247, .12);
+  --nav-active-text:  #3d5ce6;
+
+  /* Elevation */
+  --sh-xs: 0 1px 2px rgba(15, 16, 33, .05);
+  --sh-sm: 0 1px 3px rgba(15, 16, 33, .07), 0 1px 2px rgba(15, 16, 33, .04);
+  --sh-md: 0 4px 14px rgba(15, 16, 33, .08), 0 2px 4px rgba(15, 16, 33, .04);
+  --sh-lg: 0 18px 44px rgba(15, 16, 33, .16), 0 4px 10px rgba(15, 16, 33, .06);
+  --overlay: rgba(15, 16, 33, .38);
+  --focus-ring: 0 0 0 3px rgba(79, 110, 247, .35);
+
+  /* Skeletons */
+  --skel-a: #eceff6; --skel-b: #f7f8fb;
+
+  /* Chat (WhatsApp light) */
+  --chat-canvas: #efeae2; --chat-dots: rgba(15, 16, 33, .045);
+  --bubble-in: #ffffff; --bubble-out: #d9fdd3; --bubble-text: #111b21; --bubble-meta: #667781;
+  --chat-bar: #f0f2f5;
+}
+
+[data-theme="dark"] {
+  --ink: 255, 255, 255;
+
+  --app-bg:        #0c0e15;
+  --app-surface:   #141722;
+  --app-surface2:  #1b1f2d;
+  --app-thead:     #181c29;
+  --app-border:    rgba(255, 255, 255, .08);
+  --app-border-strong: rgba(255, 255, 255, .15);
+  --app-accent:    #7088ff;
+  --app-accent-strong: #8a9dff;
+  --app-accent2:   rgba(112, 136, 255, .16);
+  --app-on-accent: #ffffff;
+  --app-text:      #d5d9e6;
+  --app-heading:   #f3f5fb;
+  --app-muted:     #8e96ae;
+  --app-dim:       #5f6782;
+
+  --app-green:  #34d399;  --app-green-bg:  rgba(52, 211, 153, .14);
+  --app-amber:  #fbbf24;  --app-amber-bg:  rgba(251, 191, 36, .14);
+  --app-red:    #f87171;  --app-red-bg:    rgba(248, 113, 113, .14);
+  --app-blue:   #60a5fa;  --app-blue-bg:   rgba(96, 165, 250, .14);
+  --app-purple: #a78bfa;  --app-purple-bg: rgba(167, 139, 250, .14);
+  --app-orange: #fb923c;
+
+  --header-bg:        #10131c;
+  --header-border:    rgba(255, 255, 255, .07);
+  --header-text:      #e8ebf4;
+  --header-muted:     #8e96ae;
+  --header-control:   #1b1f2d;
+  --header-control-hover: #232838;
+  --nav-rail-bg:      #0a0c12;
+  --nav-panel-bg:     #10131c;
+  --nav-border:       rgba(255, 255, 255, .06);
+  --nav-text:         #8e96ae;
+  --nav-text-strong:  #e8ebf4;
+  --nav-label:        #5f6782;
+  --nav-hover:        rgba(255, 255, 255, .05);
+  --nav-active-bg:    rgba(112, 136, 255, .16);
+  --nav-active-text:  #a9b8ff;
+
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, .4);
+  --sh-sm: 0 1px 3px rgba(0, 0, 0, .45);
+  --sh-md: 0 6px 18px rgba(0, 0, 0, .45);
+  --sh-lg: 0 20px 50px rgba(0, 0, 0, .6);
+  --overlay: rgba(0, 0, 0, .55);
+  --focus-ring: 0 0 0 3px rgba(112, 136, 255, .45);
+
+  --skel-a: #1b1f2d; --skel-b: #232838;
+
+  --chat-canvas: #0b141a; --chat-dots: rgba(255, 255, 255, .03);
+  --bubble-in: #202c33; --bubble-out: #005c4b; --bubble-text: #e9edef; --bubble-meta: #8696a0;
+  --chat-bar: #202c33;
+}
+
+/* Aliases used by older component styles */
+:root {
+  --primary: var(--app-accent); --primary-hover: var(--app-accent-strong);
+  --primary-gradient: var(--app-accent);
+  --shadow-glow: 0 2px 8px rgba(79, 110, 247, .25);
+  --surface: var(--app-surface); --surface-light: var(--app-surface2); --surface-hover: var(--app-surface2);
+  --bg-color: var(--app-bg); --border: var(--app-border); --border-light: var(--app-border-strong);
+  --text-main: var(--app-text); --text-muted: var(--app-muted); --text-dim: var(--app-dim);
+  --glass: var(--app-surface); --glass-shadow: var(--sh-md);
+  --dash-bg: var(--app-bg); --dash-surface: var(--app-surface); --dash-surface2: var(--app-surface2);
+  --dash-border: var(--app-border); --dash-accent: var(--app-accent); --dash-accent-dim: var(--app-accent2);
+  --dash-green: var(--app-green); --dash-amber: var(--app-amber); --dash-red: var(--app-red);
+  --dash-text: var(--app-text); --dash-muted: var(--app-muted); --app-stripe: var(--app-accent);
+}
+
+body { background: var(--app-bg); color: var(--app-text); }
+.skel { background: linear-gradient(90deg, var(--skel-a) 0, var(--skel-b) 80px, var(--skel-a) 160px); background-size: 800px 100%; }
+.eg-overlay, .cp-overlay, .mn-overlay, .detail-panel-overlay { background: var(--overlay); }
+::selection { background: color-mix(in srgb, var(--app-accent) 28%, transparent); }
+
+/* Cross-fade when the user switches theme (class added for ~300ms by theme.js) */
+.theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after {
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease, fill .3s ease !important;
+}
+
+/* Native controls follow the theme */
+[data-theme="dark"] select option { background: var(--app-surface); color: var(--app-text); }
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(.8); }
+[data-theme="dark"] .main-viewport, [data-theme="dark"] .eg-dialog { scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+[data-theme="dark"] .main-viewport::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); }
+
+/* Native controls (checkboxes, scrollbars, date pickers) always match the active theme. */
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }

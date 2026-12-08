@@ -1,0 +1,222 @@
+.security-container {
+  background-color: var(--app-bg); /* zinc-900 */
+  border: 1px solid var(--app-border); /* zinc-800 */
+  border-radius: 0.5rem;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.security-section-header {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.security-title-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.security-icon-box {
+  width: 3rem;
+  height: 3rem;
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-accent);
+}
+
+.security-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--app-heading);
+  margin: 0;
+}
+
+.security-subtitle {
+  font-size: 0.875rem;
+  color: var(--app-text); /* zinc-400 */
+  margin: 0.25rem 0 0 0;
+}
+
+.security-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.security-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.security-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--app-muted); /* zinc-500 */
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.security-input {
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--app-heading);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.security-input:focus {
+  outline: none;
+  border-color: var(--app-border); /* zinc-600 */
+}
+
+.security-toggle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+}
+
+.security-card-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--app-heading);
+  margin: 0 0 0.25rem 0;
+}
+
+.security-card-subtitle {
+  font-size: 0.75rem;
+  color: var(--app-text);
+  margin: 0;
+}
+
+.security-toggle-switch {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  background-color: var(--app-surface); /* zinc-700 */
+  border-radius: 9999px;
+  cursor: pointer;
+  border: none;
+  transition: background-color 0.3s;
+  padding: 0;
+}
+
+.security-toggle-switch.active {
+  background-color: var(--app-accent); /* Purple 500 */
+}
+
+.security-toggle-thumb {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--app-surface);
+  border-radius: 50%;
+  transition: transform 0.3s, background-color 0.3s;
+}
+
+.security-toggle-switch.active .security-toggle-thumb {
+  transform: translateX(1rem);
+  background-color: var(--app-bg);
+}
+
+.security-guide-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  margin-top: 1rem;
+}
+
+.security-guide-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.security-guide-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-accent);
+}
+
+.security-guide-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--app-heading);
+  margin: 0 0 0.25rem 0;
+}
+
+.security-guide-subtitle {
+  font-size: 0.75rem;
+  color: var(--app-text);
+  margin: 0;
+}
+
+.security-guide-btn {
+  background-color: var(--app-accent);
+  color: var(--app-heading);
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.security-guide-btn:hover {
+  opacity: 0.9;
+}
+
+.security-footer {
+  padding-top: 1rem;
+  border-top: 1px solid var(--app-border);
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.security-save-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--app-accent);
+  color: white;
+  border: none;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.security-save-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}

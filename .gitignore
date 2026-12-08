@@ -1,0 +1,24 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+dist/
+dist-ssr/
+uploads/
+
+# Local tooling and scratch files
+.claude/settings.local.json
+.sixth/
+backend/test_signup.json
+
+# Unrelated demo project (has its own repository)
+mern-auth-demo/
+
+# Test and build caches
+coverage/
+.vitest-cache/
+
+# Local MongoDB data directory
+backend/data/

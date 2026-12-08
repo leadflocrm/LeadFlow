@@ -1,0 +1,150 @@
+.help-container {
+  background-color: var(--app-bg); /* zinc-900 */
+  border: 1px solid var(--app-border); /* zinc-800 */
+  border-radius: 0.5rem;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.help-section-header {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.help-title-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.help-icon-box {
+  width: 3rem;
+  height: 3rem;
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-accent);
+}
+
+.help-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--app-heading);
+  margin: 0;
+}
+
+.help-subtitle {
+  font-size: 0.875rem;
+  color: var(--app-text); /* zinc-400 */
+  margin: 0.25rem 0 0 0;
+}
+
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.help-card {
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.help-card-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-accent);
+}
+
+.help-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--app-heading);
+  margin: 0;
+}
+
+.help-card-desc {
+  font-size: 0.8125rem;
+  color: var(--app-text);
+  margin: 0;
+  line-height: 1.4;
+  flex: 1;
+}
+
+.help-card-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  background-color: transparent;
+  color: var(--app-heading);
+  border: 1px solid var(--app-border);
+}
+
+.help-card-btn:hover {
+  background-color: var(--app-surface);
+}
+
+.help-card-btn.primary {
+  background-color: var(--app-accent);
+  color: white;
+  border: none;
+}
+
+.help-card-btn.primary:hover {
+  opacity: 0.9;
+}
+
+.help-faq-section {
+  padding-top: 1rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.help-faq-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--app-heading);
+  margin: 0 0 1.5rem 0;
+}
+
+.help-faq-item {
+  margin-bottom: 1.25rem;
+}
+
+.help-faq-question {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--app-heading);
+  margin: 0 0 0.25rem 0;
+}
+
+.help-faq-answer {
+  font-size: 0.8125rem;
+  color: var(--app-text);
+  margin: 0;
+  line-height: 1.4;
+}

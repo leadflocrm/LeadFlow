@@ -1,0 +1,103 @@
+/* Engagement UI:My Day, tasks, dialogs, notification bell. Uses the app tokens from index.css. */
+.eg-page { padding: 24px; max-width: 1180px; margin: 0 auto; color: var(--app-text); }
+.eg-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.eg-head h1 { margin: 0; font-size: 1.5rem; color: var(--app-heading); }
+.eg-head p { margin: 4px 0 0; color: var(--app-muted); }
+
+.eg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.eg-stat { background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 12px; padding: 14px 16px; }
+.eg-stat .k { font-size: 12px; color: var(--app-muted); text-transform: uppercase; letter-spacing: .04em; }
+.eg-stat .v { font-size: 1.6rem; font-weight: 700; color: var(--app-heading); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.eg-stat.bad .v { color: var(--app-red); }
+.eg-stat.good .v { color: var(--app-green); }
+
+.eg-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 900px) { .eg-grid { grid-template-columns: 1fr; } .eg-page { padding: 16px; } }
+
+.eg-card { background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 14px; padding: 16px; }
+.eg-card h2 { font-size: 1rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; color: var(--app-heading); }
+.eg-count { background: var(--app-accent2); color: var(--app-accent); border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
+.eg-empty { color: var(--app-muted); padding: 18px 4px; text-align: center; }
+
+.eg-lead { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--app-border); border-radius: 12px; margin-bottom: 10px; border-left: 4px solid var(--app-amber); }
+.eg-lead.late { border-left-color: var(--app-red); background: rgba(220, 38, 38, .04); }
+.eg-lead.ok { border-left-color: var(--app-green); }
+.eg-lead-main { flex: 1; min-width: 0; }
+.eg-lead-name { font-weight: 600; color: var(--app-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eg-lead-meta { font-size: 12px; color: var(--app-muted); margin-top: 2px; }
+.eg-timer { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eg-timer.late { color: var(--app-red); }
+.eg-timer.soon { color: var(--app-amber); }
+.eg-timer.ok { color: var(--app-green); }
+.eg-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.eg-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--app-border); background: var(--app-surface); color: var(--app-text); font-size: 13px; cursor: pointer; text-decoration: none; }
+.eg-btn:hover { background: var(--app-surface2); }
+.eg-btn.primary { background: var(--app-accent); border-color: var(--app-accent); color: #fff; }
+.eg-btn.primary:hover { filter: brightness(1.05); }
+.eg-btn.ghost { border-color: transparent; background: transparent; }
+.eg-btn:disabled { opacity: .5; cursor: not-allowed; }
+.eg-btn:focus-visible, .eg-input:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+
+.eg-section-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--app-muted); margin: 14px 0 6px; }
+.eg-section-label.bad { color: var(--app-red); }
+.eg-task { display: flex; align-items: flex-start; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--app-border); }
+.eg-task:last-child { border-bottom: none; }
+.eg-task input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--app-accent); cursor: pointer; }
+.eg-task-body { flex: 1; min-width: 0; }
+.eg-task-title { color: var(--app-heading); }
+.eg-task-meta { font-size: 12px; color: var(--app-muted); margin-top: 2px; }
+.eg-task-meta.late { color: var(--app-red); }
+
+.eg-form { display: grid; gap: 10px; }
+.eg-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .eg-form-row { grid-template-columns: 1fr; } }
+.eg-label { font-size: 12px; font-weight: 600; color: var(--app-muted); display: grid; gap: 4px; }
+.eg-input { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--app-border); background: var(--app-surface); color: var(--app-text); font: inherit; box-sizing: border-box; }
+.eg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.eg-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--app-border); background: var(--app-surface); color: var(--app-text); cursor: pointer; font-size: 13px; }
+.eg-chip.on { background: var(--app-accent2); border-color: var(--app-accent); color: var(--app-accent); font-weight: 600; }
+
+.eg-overlay { position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; z-index: 1000; padding: 16px; }
+.eg-dialog { background: var(--app-surface); color: var(--app-text); border-radius: 16px; padding: 20px; width: 100%; max-width: 460px; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+.eg-dialog h3 { margin: 0 0 4px; color: var(--app-heading); }
+.eg-dialog .sub { margin: 0 0 16px; color: var(--app-muted); font-size: 14px; }
+.eg-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* Notification bell */
+.nb-wrap { position: relative; }
+.nb-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 32px); max-height: 70vh; overflow: auto; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .18); z-index: 1000; }
+.nb-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--app-border); font-weight: 600; }
+.nb-item { display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid var(--app-border); background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.nb-item:hover { background: var(--app-surface2); }
+.nb-item.unread { background: var(--app-accent2); }
+.nb-item .t { font-weight: 600; font-size: 14px; color: var(--app-heading); }
+.nb-item .b { font-size: 13px; color: var(--app-muted); margin-top: 2px; }
+.nb-item .w { font-size: 11px; color: var(--app-dim); margin-top: 4px; }
+.nb-item.urgent .t { color: var(--app-red); }
+
+.eg-code { position: relative; background: #0f1021; color: #e5e7eb; border-radius: 10px; padding: 12px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; }
+.eg-code .eg-btn { position: absolute; top: 8px; right: 8px; padding: 4px 8px; font-size: 12px; }
+.eg-keyrow { display: flex; gap: 8px; align-items: center; }
+.eg-keyrow code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; background: var(--app-surface2); padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+
+/* ── v2 phone layout for lead and task rows ── */
+@media (max-width: 640px) {
+  .eg-lead { flex-wrap: wrap; align-items: flex-start; }
+  .eg-lead-main { flex: 1 1 100%; }
+  .eg-lead .eg-actions { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .eg-lead .eg-actions > * { justify-content: center; min-height: 40px; }
+  .eg-task { flex-wrap: wrap; }
+  .eg-task .eg-actions { margin-left: 28px; }
+  .eg-head { align-items: flex-start; }
+  .eg-head .eg-actions { width: 100%; }
+  .eg-stat .k { font-size: 11px; }
+}
+
+/* Dialogs become bottom sheets on phones (thumb-reachable, no off-screen buttons). */
+@media (max-width: 640px) {
+  .eg-overlay { align-items: flex-end; padding: 0; }
+  .eg-dialog { max-width: none; border-radius: 18px 18px 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom)); animation: mn-up var(--dur-slow) var(--ease-out) both; }
+  .eg-dialog-foot { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); background: var(--app-surface); padding: 12px 0; margin-bottom: -8px; }
+  .eg-dialog-foot .eg-btn { flex: 1; justify-content: center; min-height: 44px; }
+}

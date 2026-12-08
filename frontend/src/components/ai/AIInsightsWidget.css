@@ -1,0 +1,115 @@
+.aiw-card {
+  background: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.aiw-header { display: flex; flex-direction: column; gap: 0.35rem; }
+
+.aiw-title-row { display: flex; align-items: center; gap: 0.5rem; }
+
+.aiw-icon { font-size: 1.1rem; }
+
+.aiw-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--app-heading);
+  margin: 0;
+}
+
+.aiw-sub {
+  font-size: 0.75rem;
+  color: var(--app-muted);
+  margin: 0;
+}
+
+.aiw-generate-btn {
+  padding: 0.6rem 1.25rem;
+  background: var(--app-accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  align-self: flex-start;
+}
+.aiw-generate-btn:hover { opacity: 0.85; }
+
+.aiw-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--app-text);
+}
+
+.aiw-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--app-border);
+  border-top-color: var(--app-accent);
+  border-radius: 50%;
+  animation: aiw-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes aiw-spin { to { transform: rotate(360deg); } }
+
+.aiw-error {
+  font-size: 0.75rem;
+  color: #f87171;
+  margin: 0;
+}
+
+.aiw-insights { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.aiw-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid;
+}
+
+.aiw-insight-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.aiw-insight-text {
+  font-size: 0.8rem;
+  color: var(--app-text);
+  margin: 0 0 0.2rem;
+  line-height: 1.4;
+}
+
+.aiw-insight-type {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--app-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.aiw-refresh-btn {
+  background: none;
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-size: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+  align-self: flex-end;
+  transition: color 0.15s, border-color 0.15s;
+}
+.aiw-refresh-btn:hover:not(:disabled) { color: var(--app-text); border-color: var(--app-border); }
+.aiw-refresh-btn:disabled { opacity: 0.5; cursor: not-allowed; }

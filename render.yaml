@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: leadflow-api
+    env: node
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5050
+      # Generated once by Render. Signing secrets: rotating them logs everyone out.
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TRACKING_SECRET
+        generateValue: true
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        generateValue: true
+      # Set by hand (sync: false). ENCRYPTION_KEY must stay the same forever:
+      # copy it from your local backend/.env, never let Render generate a new one.
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: PLATFORM_ADMIN_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_REDIRECT_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DEFAULT_COUNTRY_CODE
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

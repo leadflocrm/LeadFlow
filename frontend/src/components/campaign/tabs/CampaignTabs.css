@@ -1,0 +1,260 @@
+:root {
+  --wa-green: #25D366;
+  --wa-dark: #0b141a;
+  --wa-message: #202c33;
+  --email-blue: #3B82F6;
+  --email-purple: #8B5CF6;
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-hover: rgba(255, 255, 255, 0.06);
+}
+
+.campaign-tab-view {
+  padding: 1rem 0;
+  color: var(--text-main);
+}
+
+.tab-header {
+  margin-bottom: 2.5rem;
+  position: relative;
+}
+
+.tab-header h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(to right, #fff, #8E939D);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Premium Glass Cards */
+.campaign-tab-view .clean-surface {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 1.25rem;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.campaign-tab-view .clean-surface::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--ink), 0.06), transparent);
+}
+
+.campaign-tab-view .clean-surface:hover {
+  background: var(--glass-hover);
+  border-color: var(--app-border);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.5);
+}
+
+/* WhatsApp Phone Frame Mockup */
+.phone-mockup {
+  width: 280px;
+  height: 560px;
+  background: var(--app-bg);
+  border-radius: 40px;
+  padding: 12px;
+  border: 4px solid var(--app-border);
+  box-shadow: 0 50px 100px -20px rgba(0,0,0,0.5);
+  position: relative;
+  margin: 0 auto;
+}
+
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  background: var(--wa-dark);
+  border-radius: 30px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.phone-header {
+  height: 60px;
+  background: var(--app-surface);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wa-avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--app-surface2);
+  border-radius: 50%;
+}
+
+.wa-status {
+  height: 8px;
+  width: 8px;
+  background: var(--wa-green);
+  border-radius: 50%;
+}
+
+.phone-content {
+  flex: 1;
+  padding: 16px;
+  background-image: radial-gradient(var(--chat-dots) 1px, transparent 1px); /* local pattern, no third-party image */
+  background-size: 18px 18px;
+  background-size: contain;
+  overflow-y: auto;
+}
+
+.wa-msg-bubble {
+  max-width: 85%;
+  background: var(--wa-message);
+  padding: 8px;
+  border-radius: 0 8px 8px 8px;
+  position: relative;
+  box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+  margin-bottom: 8px;
+}
+
+.wa-msg-img {
+  width: 100%;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.wa-msg-text {
+  font-size: 0.85rem;
+  color: var(--app-heading);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+/* Stat Cards */
+.stat-card-premium {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.stat-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  background: rgba(var(--ink), 0.03);
+}
+
+.premium-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.premium-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--app-heading);
+}
+
+/* Email Sequence UI */
+.sequence-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+  padding-left: 2rem;
+}
+
+.sequence-container::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 10px;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--email-blue), transparent);
+}
+
+.sequence-node {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  transition: all 0.3s ease;
+}
+
+.sequence-node:hover {
+  border-color: var(--email-blue);
+  background: var(--glass-hover);
+}
+
+.node-dot {
+  position: absolute;
+  left: -2rem;
+  top: 1.25rem;
+  width: 16px;
+  height: 16px;
+  background: var(--email-blue);
+  border: 4px solid var(--bg-color);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--email-blue);
+}
+
+/* Upload Zone */
+.upload-zone-premium {
+  border: 2px dashed var(--app-border);
+  border-radius: 1rem;
+  padding: 2.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.upload-zone-premium:hover {
+  border-color: var(--primary);
+  background: rgba(var(--primary-rgb), 0.05);
+  transform: scale(1.01);
+}
+
+/* Status Pill */
+.status-pill-premium {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 99px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-pill-premium.active {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-up {
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
