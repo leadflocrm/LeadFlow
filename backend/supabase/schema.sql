@@ -85,7 +85,7 @@ CREATE TABLE settings (
   company_website TEXT,
   company_address TEXT,
   company_logo_url TEXT,
-  currency TEXT DEFAULT 'USD',
+  currency TEXT DEFAULT 'INR',
   timezone TEXT DEFAULT 'UTC',
   
   -- SMTP

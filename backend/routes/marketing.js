@@ -161,7 +161,7 @@ export default function marketingRoutes() {
 
       res.json({
         range: { from: ymd(from), to: ymd(to) },
-        currency: s?.meta_ad_currency || s?.currency || 'USD',
+        currency: s?.meta_ad_currency || s?.currency || 'INR',
         totals,
         funnel: [
           { stage: 'Leads', count: totals.leads },

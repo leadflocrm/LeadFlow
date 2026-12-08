@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useMoney } from '../../utils/money';
 import './EmployeeDashboard.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -81,6 +82,7 @@ const ChatPanel = ({ lead, onClose, authFetch }) => {
 /* ── Main Employee Dashboard ─────────────────────────────── */
 const EmployeeDashboard = () => {
   const { user, authFetch } = useAuth();
+  const money = useMoney();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [chatLead, setChatLead] = useState(null);
@@ -226,7 +228,7 @@ const EmployeeDashboard = () => {
                 {lead.dealValue > 0 && (
                   <div className="emp-detail-row">
                     <span>💰</span>
-                    <span className="emp-deal-value">${lead.dealValue.toLocaleString()}</span>
+                    <span className="emp-deal-value">{money(lead.dealValue)}</span>
                   </div>
                 )}
                 <div className="emp-detail-row">

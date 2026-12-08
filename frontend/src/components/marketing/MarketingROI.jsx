@@ -25,8 +25,10 @@ const rangeFor = (id) => {
 };
 
 const useMoney = (currency) => useMemo(() => {
-  const f = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD', maximumFractionDigits: 0 });
-  const f2 = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD', maximumFractionDigits: 2 });
+  const cur = currency || 'INR';
+  const locale = cur === 'INR' ? 'en-IN' : undefined; // lakh/crore grouping for rupees
+  const f = new Intl.NumberFormat(locale, { style: 'currency', currency: cur, maximumFractionDigits: 0 });
+  const f2 = new Intl.NumberFormat(locale, { style: 'currency', currency: cur, maximumFractionDigits: 2 });
   return (n, precise) => (n == null ? '—' : (precise ? f2 : f).format(n));
 }, [currency]);
 

@@ -92,7 +92,7 @@ try {
   }]);
   if (userErr) throw new Error(`profile: ${userErr.message}`);
 
-  await db.from('settings').insert([{ account_id: account.id }]);
+  await db.from('settings').insert([{ account_id: account.id, currency: 'INR' }]);
 } catch (e) {
   await rollback();
   fail('Account creation failed and was rolled back', e);
