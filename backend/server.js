@@ -2311,7 +2311,8 @@ app.get('/health', (_req, res) => res.json({ status: 'ok', ts: new Date().toISOS
 app.get('/health/ready', async (_req, res) => {
   try {
     // Abort (not just abandon) the query after 5 s so no request is left running.
-    const { error } = await supabase.from('accounts').select('id', { head: true, count: 'estimated' })
+    // A real (non-HEAD) select, so a missing table is reported instead of an empty success.
+    const { error } = await supabase.from('accounts').select('id')
       .limit(1).abortSignal(AbortSignal.timeout(5000));
     if (error) throw error;
     res.json({ status: 'ok', db: 'ok', ts: new Date().toISOString() });

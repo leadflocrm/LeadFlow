@@ -1,7 +1,10 @@
 # Database setup (Supabase)
 
-Run these files **in this order** in the Supabase SQL Editor on a new, empty project.
-Each later file depends on tables created by earlier ones.
+**Quickest:** paste all of `setup_all.sql` into Supabase → SQL Editor → New query, and click **Run**.
+It contains every file below, in order (tested: creates 32 tables, all with RLS). Run it once;
+if it stops with "already exists", the database was already set up.
+
+The individual files, in the order they must run:
 
 | # | File | Creates |
 |---|------|---------|
