@@ -17,7 +17,7 @@ jobs:
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
+        node-version: '22.x'
         cache: 'npm'
         cache-dependency-path: ./backend/package-lock.json
     - run: npm ci
@@ -33,32 +33,11 @@ jobs:
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
+        node-version: '22.x'
         cache: 'npm'
         cache-dependency-path: ./frontend/package-lock.json
     - run: npm ci
     - run: npm run test
 
-  deploy-frontend:
-    needs: [test-frontend]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Deploy to Vercel
-        # Uses Vercel CLI (Assumes VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID are set in GitHub Secrets)
-        run: |
-          npm i -g vercel
-          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-          vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
-
-  deploy-backend:
-    needs: [test-backend]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy to Render
-        # Assumes a Render Deploy Hook URL is set in GitHub Secrets
-        run: |
-          curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
+# Deploys are handled by the Vercel (frontend) and Render (backend) GitHub integrations,
+# which build automatically on every push to main.
