@@ -65,7 +65,7 @@ const MetaCallback = () => {
           <>
             <div style={styles.icon}>❌</div>
             <h2 style={styles.title}>Connection Failed</h2>
-            <p style={{ ...styles.subtitle, color: '#f87171' }}>{error}</p>
+            <p style={{ ...styles.subtitle, color: 'var(--app-red)' }}>{error}</p>
             <button style={styles.btn} onClick={() => navigate('/app/settings/meta-ads')}>
               Back to Settings
             </button>

@@ -202,7 +202,7 @@ const Login = () => {
         </>)}
 
         <div className="login-footer">
-          Don't have an account? <span className="signup-link" onClick={() => navigate('/signup')}>Create one for free</span>
+          Have a license key? <span className="signup-link" onClick={() => navigate('/signup')}>Create your account</span>
         </div>
       </div>
 

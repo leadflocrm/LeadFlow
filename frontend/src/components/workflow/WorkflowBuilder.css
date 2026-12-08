@@ -175,8 +175,8 @@
   white-space: nowrap;
 }
 
-.wf-status-badge.active { background: rgba(16,185,129,0.12); color: #34d399; }
-.wf-status-badge.paused { background: rgba(245,158,11,0.12); color: #fbbf24; }
+.wf-status-badge.active { background: rgba(16,185,129,0.12); color: var(--app-green); }
+.wf-status-badge.paused { background: rgba(245,158,11,0.12); color: var(--app-amber); }
 
 .wf-status-dot {
   width: 5px;
@@ -245,7 +245,7 @@
   justify-content: center;
 }
 .wf-action-btn:hover { color: var(--app-heading); border-color: var(--app-border); }
-.wf-action-btn.danger:hover { color: #f87171; border-color: rgba(239,68,68,0.3); }
+.wf-action-btn.danger:hover { color: var(--app-red); border-color: rgba(239,68,68,0.3); }
 
 /* Toggle */
 .wf-toggle {
@@ -565,7 +565,7 @@
 }
 .wf-step-move:hover { color: var(--app-heading); border-color: var(--app-border); }
 .wf-step-move:disabled { opacity: 0.3; cursor: not-allowed; }
-.wf-step-remove:hover { color: #f87171; border-color: rgba(239,68,68,0.3); }
+.wf-step-remove:hover { color: var(--app-red); border-color: rgba(239,68,68,0.3); }
 
 /* Step config */
 .wf-step-config { margin-top: 8px; }
@@ -616,7 +616,7 @@
   padding: 10px 24px;
   background: rgba(239,68,68,0.1);
   border-top: 1px solid rgba(239,68,68,0.15);
-  color: #f87171;
+  color: var(--app-red);
   font-size: 0.8rem;
   flex-shrink: 0;
 }
@@ -670,7 +670,7 @@
 .wf-ai-suggestions-title {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #a5b4fc;
+  color: var(--app-purple);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin: 0 0 0.25rem;

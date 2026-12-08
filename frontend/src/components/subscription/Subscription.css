@@ -47,7 +47,7 @@
 
 .discount-badge {
   background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
+  color: var(--app-green);
   font-size: 0.75rem;
   padding: 0.2rem 0.5rem;
   border-radius: 9999px;

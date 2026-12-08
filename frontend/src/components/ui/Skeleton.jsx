@@ -19,7 +19,7 @@ export const SkeletonBox = ({ width = '100%', height = 20, style = {} }) => (
 );
 
 export const SkeletonCard = () => (
-  <div style={{ background: '#1a1d27', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
+  <div style={{ background: 'var(--app-surface2)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
     <SkeletonBox height={14} width="40%" />
     <SkeletonBox height={28} width="60%" />
     <SkeletonBox height={12} width="30%" />

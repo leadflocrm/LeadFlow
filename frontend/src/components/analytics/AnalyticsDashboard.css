@@ -62,7 +62,7 @@
   font-size: 1.75rem;
   font-weight: 800;
   color: var(--app-heading);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-display);
   line-height: 1;
   letter-spacing: -0.02em;
   margin: 0;
@@ -169,7 +169,7 @@
 .performance-table th {
   text-align: left;
   padding: 8px 24px;
-  color: #6872a0;
+  color: var(--app-dim);
   font-size: 0.62rem;
   font-weight: 700;
   text-transform: uppercase;

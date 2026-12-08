@@ -135,7 +135,7 @@
 .emp-filter-btn.active {
   background: rgba(59,130,246,0.12);
   border-color: rgba(59,130,246,0.3);
-  color: #60a5fa;
+  color: var(--app-blue);
 }
 
 /* ── Lead Grid ──────────────────────────────────────── */
@@ -216,7 +216,7 @@
   font-size: 0.78rem;
   color: var(--text-muted);
 }
-.emp-deal-value { color: #4ade80; font-weight: 600; }
+.emp-deal-value { color: var(--app-green); font-weight: 600; }
 
 /* Notes */
 .emp-lead-notes {
@@ -253,11 +253,11 @@
 }
 
 /* Status colour tints */
-.emp-status-select.status-new { border-left: 3px solid #3B82F6; }
+.emp-status-select.status-new { border-left: 3px solid var(--app-blue); }
 .emp-status-select.status-contacted { border-left: 3px solid var(--app-accent); }
-.emp-status-select.status-in-progress { border-left: 3px solid #F59E0B; }
-.emp-status-select.status-closed { border-left: 3px solid #10B981; }
-.emp-status-select.status-lost { border-left: 3px solid #EF4444; }
+.emp-status-select.status-in-progress { border-left: 3px solid var(--app-amber); }
+.emp-status-select.status-closed { border-left: 3px solid var(--app-green); }
+.emp-status-select.status-lost { border-left: 3px solid var(--app-red); }
 
 .emp-chat-btn {
   display: flex;

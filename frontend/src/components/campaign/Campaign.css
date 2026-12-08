@@ -65,7 +65,7 @@
   font-size: 1.6rem;
   font-weight: 800;
   color: var(--app-heading);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-display);
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -313,7 +313,7 @@
 .camp-open-btn {
   background: rgba(59, 130, 246, 0.1);
   border: 1px solid rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
+  color: var(--app-blue);
   padding: 0.3rem 0.8rem;
   border-radius: 6px;
   font-size: 0.78rem;

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import api from '../utils/api';
 import { supabase } from '../supabaseClient';
 import { mfaState } from '../utils/mfa';
@@ -24,7 +24,10 @@ export const AuthProvider = ({ children }) => {
 };
 
 const RealAuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUserState] = useState(null);
+  // Mirror of `user` for the auth listener, which is registered once and would otherwise see a stale value.
+  const userRef = useRef(null);
+  const setUser = (u) => { userRef.current = u; setUserState(u); };
   // True when the account uses 2FA and this session has only passed the password step.
   const [mfaRequired, setMfaRequired] = useState(false);
   const refreshMfa = async () => {
@@ -52,6 +55,9 @@ const RealAuthProvider = ({ children }) => {
       setToken(session?.access_token || null);
       if (session?.user && (event === 'MFA_CHALLENGE_VERIFIED' || event === 'SIGNED_IN')) refreshMfa();
       if (session?.user) {
+        // Just signed in: treat the app as loading until the profile arrives, so protected
+        // pages don't see "no user" and bounce back to /login. Token refreshes keep the current user.
+        if (!userRef.current) setLoading(true);
         fetchUserProfile(session.user.id);
       } else {
         setUser(null);

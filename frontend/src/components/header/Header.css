@@ -10,11 +10,11 @@
 .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .header-logo {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; text-decoration: none;
-  background: linear-gradient(140deg, #6f86ff, #4f6ef7 55%, #3d5ce6); color: #fff;
+  background: linear-gradient(140deg, var(--app-accent), var(--app-accent) 55%, #3d5ce6); color: #fff;
   box-shadow: 0 2px 6px rgba(79, 110, 247, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
 }
 .header-logo:hover { filter: brightness(1.06); }
-.header-logo-text { font: 800 13px/1 'Poppins', sans-serif; letter-spacing: -.02em; }
+.header-logo-text { font: 800 13px/1 var(--font-display); letter-spacing: -.02em; }
 .header-sep { color: var(--nav-label); font-size: 18px; font-weight: 300; }
 .header-org { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 6px; border-radius: 8px; }
 .header-org-name { font-weight: 600; font-size: 14px; color: var(--header-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
@@ -59,7 +59,7 @@
 .header-avatar {
   width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer;
   display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff;
-  background: linear-gradient(140deg, #8a9dff, #4f6ef7);
+  background: linear-gradient(140deg, var(--app-accent), var(--app-accent));
   box-shadow: 0 0 0 2px var(--header-bg), 0 0 0 3px var(--header-border);
 }
 .profile-dropdown {
@@ -95,4 +95,45 @@
   .header-search, .header-sep, .header-help { display: none !important; }
   .header-search-mobile { display: grid !important; }
   .header-org-name { max-width: 42vw; }
+}
+
+/* ══ Premium shell ═══════════════════════════════════════════════════════ */
+.header-modern {
+  padding: 0 24px 0 32px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.header-logo {
+  background: var(--accent-grad);
+  box-shadow: var(--glow);
+}
+.header-logo-text { font-family: var(--font-display); }
+
+.header-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.header-crumb { font-size: 13px; color: var(--header-muted); white-space: nowrap; }
+.header-crumb-sep { color: var(--nav-label); font-size: 13px; }
+.header-page {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+  color: var(--header-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-search { border-color: var(--header-border); border-radius: 10px; }
+.header-search:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.header-avatar { background: var(--accent-grad) !important; color: #fff !important; box-shadow: var(--glow); }
+
+/* Desktop: the sidebar shows brand + company, so the header shows the page title only */
+@media (min-width: 769px) {
+  .header-logo, .header-sep, .header-org { display: none !important; }
+}
+/* Phones: no sidebar, so keep brand + company and drop the title */
+@media (max-width: 768px) {
+  .header-title { display: none; }
+  .header-modern { padding: env(safe-area-inset-top) 10px 0 10px; }
 }

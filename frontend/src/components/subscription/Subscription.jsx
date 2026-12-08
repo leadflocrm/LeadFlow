@@ -83,7 +83,7 @@ const Subscription = () => {
         <p>Pay only for the team size and features you need. Managers and employees are priced separately.</p>
       </div>
 
-      {lic.message && <p role="alert" style={{ color: '#f87171', textAlign: 'center' }}>{lic.message}</p>}
+      {lic.message && <p role="alert" style={{ color: 'var(--app-red)', textAlign: 'center' }}>{lic.message}</p>}
 
       <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', maxWidth: 1000, margin: '0 auto' }}>
         {/* ── Configurator ── */}
@@ -143,7 +143,7 @@ const Subscription = () => {
 
             {opts.pending ? (
               <div style={{ marginTop: 14 }}>
-                <p style={{ color: '#fbbf24' }}>A change to {opts.pending.requested_employees} employees ({money(opts.pending.quote.perMonth, cur)}/mo) is awaiting approval.</p>
+                <p style={{ color: 'var(--app-amber)' }}>A change to {opts.pending.requested_employees} employees ({money(opts.pending.quote.perMonth, cur)}/mo) is awaiting approval.</p>
                 <button onClick={cancel} style={{ padding: '8px 14px', borderRadius: 8, cursor: 'pointer', background: 'transparent', color: 'inherit', border: '1px solid rgba(128,128,128,.4)' }}>Cancel request</button>
               </div>
             ) : (

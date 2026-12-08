@@ -58,3 +58,15 @@ export const sectionFor = (pathname, nav) => {
   if (pathname.startsWith('/app/help')) return 'help';
   return 'home';
 };
+
+// Title of the page at this URL, for the header (child label wins over its section).
+export const titleFor = (pathname, nav) => {
+  for (const s of nav) {
+    const child = s.children?.find(c => matches(pathname, c.path));
+    if (child) return { section: s.label, page: child.label };
+    if (s.path && matches(pathname, s.path, s.exact)) return { section: null, page: s.label };
+  }
+  if (pathname.startsWith('/app/help')) return { section: null, page: 'Help & Support' };
+  if (pathname.startsWith('/app/campaign/')) return { section: 'Marketing', page: 'Campaign' };
+  return { section: null, page: 'Dashboard' };
+};

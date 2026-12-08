@@ -312,12 +312,12 @@
 
 .st-badge--connected {
   background: rgba(34, 197, 94, 0.08);
-  color: #4ade80;
+  color: var(--app-green);
   border-color: rgba(34, 197, 94, 0.2);
 }
 
 .st-badge--connected .st-badge-dot {
-  background: #22c55e;
+  background: var(--app-green);
   box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
   animation: st-pulse 2s infinite;
 }
@@ -342,7 +342,7 @@
 
 .st-badge--agent {
   background: rgba(59, 130, 246, 0.08);
-  color: #60a5fa;
+  color: var(--app-blue);
   border-color: rgba(59, 130, 246, 0.2);
   font-size: 10px;
   padding: 2px 8px;
@@ -409,7 +409,7 @@
 }
 
 .st-toggle:focus-visible {
-  box-shadow: 0 0 0 2px #09090b, 0 0 0 4px #6366f1;
+  box-shadow: 0 0 0 2px var(--app-bg), 0 0 0 4px var(--app-accent);
 }
 
 .st-toggle.on {
@@ -552,14 +552,14 @@
   line-height: 1;
 }
 
-.st-save-msg.ok    { color: #4ade80; }
-.st-save-msg.error { color: #f87171; }
+.st-save-msg.ok    { color: var(--app-green); }
+.st-save-msg.error { color: var(--app-red); }
 
 .st-save-btn {
   display: flex;
   align-items: center;
   gap: 7px;
-  background: #fafafa;
+  background: var(--app-heading);
   color: var(--app-dim);
   border: none;
   border-radius: 8px;
@@ -574,7 +574,7 @@
 }
 
 .st-save-btn:hover:not(:disabled) {
-  background: #e4e4e7;
+  background: var(--app-heading);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
@@ -614,13 +614,13 @@
 .st-info-box--blue {
   background: rgba(59, 130, 246, 0.06);
   border: 1px solid rgba(59, 130, 246, 0.15);
-  color: #93c5fd;
+  color: var(--app-blue);
 }
 
 .st-info-box--amber {
   background: rgba(245, 158, 11, 0.06);
   border: 1px solid rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--app-amber);
 }
 
 .st-info-box code,
@@ -754,7 +754,7 @@
   transition: color 0.13s;
 }
 
-.st-tag-remove:hover { color: #f87171; }
+.st-tag-remove:hover { color: var(--app-red); }
 
 .st-tag-add-row {
   display: flex;
@@ -900,12 +900,12 @@
 
 .st-icon-action.danger:hover:not(:disabled) {
   background: rgba(239, 68, 68, 0.1);
-  color: #f87171;
+  color: var(--app-red);
 }
 
 .st-icon-action.confirm:hover:not(:disabled) {
   background: rgba(34, 197, 94, 0.1);
-  color: #4ade80;
+  color: var(--app-green);
 }
 
 .st-icon-action:disabled {
@@ -1007,7 +1007,7 @@
 
 .st-submit-btn {
   padding: 7px 16px;
-  background: #fafafa;
+  background: var(--app-heading);
   border: none;
   border-radius: 7px;
   font-size: 12px;
@@ -1019,7 +1019,7 @@
 }
 
 .st-submit-btn:hover:not(:disabled) {
-  background: #e4e4e7;
+  background: var(--app-heading);
 }
 
 .st-submit-btn:disabled {
@@ -1047,7 +1047,7 @@
   border-radius: 8px;
   padding: 10px 14px;
   font-size: 12px;
-  color: #4ade80;
+  color: var(--app-green);
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
   outline: none;
   overflow: hidden;
@@ -1079,7 +1079,7 @@
 .st-copy-btn.copied {
   background: rgba(34, 197, 94, 0.08);
   border-color: rgba(34, 197, 94, 0.2);
-  color: #4ade80;
+  color: var(--app-green);
 }
 
 .st-token-placeholder {
@@ -1183,14 +1183,14 @@
   color: var(--app-text);
 }
 
-.st-column-chip svg { color: #22c55e; }
+.st-column-chip svg { color: var(--app-green); }
 
 .st-export-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   padding: 9px 18px;
-  background: #fafafa;
+  background: var(--app-heading);
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -1203,7 +1203,7 @@
 }
 
 .st-export-btn:hover:not(:disabled) {
-  background: #e4e4e7;
+  background: var(--app-heading);
   transform: translateY(-1px);
 }
 
@@ -1289,10 +1289,10 @@
   line-height: 1.4;
 }
 
-.st-msg.ok    { color: #4ade80; }
-.st-msg.error { color: #f87171; }
-.st-msg.warn  { color: #fbbf24; }
-.st-msg.info  { color: #93c5fd; }
+.st-msg.ok    { color: var(--app-green); }
+.st-msg.error { color: var(--app-red); }
+.st-msg.warn  { color: var(--app-amber); }
+.st-msg.info  { color: var(--app-blue); }
 
 /* ─── Skeleton Loading ────────────────────────────────────────────────────── */
 
@@ -1316,7 +1316,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: #fafafa;
+  background: var(--app-heading);
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -1329,6 +1329,6 @@
 }
 
 .st-primary-btn:hover {
-  background: #e4e4e7;
+  background: var(--app-heading);
   transform: translateY(-1px);
 }

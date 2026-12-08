@@ -31,9 +31,9 @@
   white-space: nowrap;
 }
 
-.ai-badge.score { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.25); color: #60a5fa; }
-.ai-badge.nba   { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.25); color: #fbbf24; }
-.ai-badge.conv  { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.25); color: #34d399; }
+.ai-badge.score { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.25); color: var(--app-blue); }
+.ai-badge.nba   { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.25); color: var(--app-amber); }
+.ai-badge.conv  { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.25); color: var(--app-green); }
 
 .ai-panel-title {
   font-size: 0.8125rem;
@@ -113,7 +113,7 @@
 /* ── Error ──────────────────────────────────── */
 .ai-error {
   font-size: 0.775rem;
-  color: #f87171;
+  color: var(--app-red);
   background: rgba(239,68,68,0.08);
   padding: 8px 12px;
   border-radius: 6px;

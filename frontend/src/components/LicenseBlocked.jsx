@@ -7,7 +7,7 @@ const LicenseBlocked = () => {
   try { message = sessionStorage.getItem('license_message') || message; } catch { /* storage unavailable */ }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#0B0F14', color: '#e5e7eb', padding: 24 }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--app-bg)', color: 'var(--app-heading)', padding: 24 }}>
       <div style={{ maxWidth: 440, textAlign: 'center' }}>
         <h1>Access paused</h1>
         <p style={{ margin: '12px 0 24px' }}>{message}</p>

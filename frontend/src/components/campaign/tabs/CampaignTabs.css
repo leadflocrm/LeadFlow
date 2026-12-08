@@ -2,8 +2,8 @@
   --wa-green: #25D366;
   --wa-dark: #0b141a;
   --wa-message: #202c33;
-  --email-blue: #3B82F6;
-  --email-purple: #8B5CF6;
+  --email-blue: var(--app-blue);
+  --email-purple: var(--app-accent);
   --glass-bg: rgba(255, 255, 255, 0.03);
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-hover: rgba(255, 255, 255, 0.06);
@@ -23,7 +23,7 @@
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  background: linear-gradient(to right, #fff, #8E939D);
+  background: linear-gradient(to right, #fff, var(--app-muted));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -244,7 +244,7 @@
 
 .status-pill-premium.active {
   background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
+  color: var(--app-green);
   border: 1px solid rgba(16, 185, 129, 0.2);
 }
 

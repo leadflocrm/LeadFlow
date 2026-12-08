@@ -16,22 +16,22 @@ const StepCard = ({ step, index, onDelete }) => {
       <div className="node-dot" />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
         <div>
-          <h4 style={{ fontWeight: 700, color: '#f1f5f9', marginBottom: 4 }}>
+          <h4 style={{ fontWeight: 700, color: 'var(--app-heading)', marginBottom: 4 }}>
             {step.type === 'wait' ? `⏳ Wait ${cfg.days ?? 1} day${(cfg.days ?? 1) !== 1 ? 's' : ''}` : `✉️ ${cfg.subject || 'Email Step'}`}
           </h4>
           {step.type === 'email' && cfg.body && (
-            <p style={{ fontSize: 12, color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 }}>
+            <p style={{ fontSize: 12, color: 'var(--app-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 }}>
               {cfg.body}
             </p>
           )}
         </div>
-        <span style={{ fontSize: 10, background: 'rgba(99,102,241,0.15)', color: '#a78bfa', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
+        <span style={{ fontSize: 10, background: 'rgba(99,102,241,0.15)', color: 'var(--app-purple)', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
           Step {index + 1}
         </span>
       </div>
       <button
         onClick={() => onDelete(step.id)}
-        style={{ fontSize: 12, color: '#f87171', background: 'transparent', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, padding: '4px 12px', cursor: 'pointer' }}
+        style={{ fontSize: 12, color: 'var(--app-red)', background: 'transparent', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, padding: '4px 12px', cursor: 'pointer' }}
       >
         Remove
       </button>
@@ -108,7 +108,7 @@ const CampaignEmail = ({ campaignId }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h2 className="text-3xl font-bold">Email Sequence</h2>
-            <p style={{ fontSize: 14, color: '#64748b', marginTop: 4 }}>Build automated email steps for this campaign.</p>
+            <p style={{ fontSize: 14, color: 'var(--app-dim)', marginTop: 4 }}>Build automated email steps for this campaign.</p>
           </div>
           {isAdmin && (
             <button
@@ -150,28 +150,28 @@ const CampaignEmail = ({ campaignId }) => {
 
       {/* Add step form */}
       {showForm && isAdmin && (
-        <form onSubmit={handleAddStep} style={{ background: '#1a1d27', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '1.5rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <h3 style={{ fontWeight: 700, color: '#f1f5f9', marginBottom: 4 }}>New Step</h3>
+        <form onSubmit={handleAddStep} style={{ background: 'var(--app-surface2)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '1.5rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h3 style={{ fontWeight: 700, color: 'var(--app-heading)', marginBottom: 4 }}>New Step</h3>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
-              <label style={{ fontSize: 12, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Step Type</label>
+              <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Step Type</label>
               <select
                 value={form.type}
                 onChange={e => setForm({ ...form, type: e.target.value })}
-                style={{ width: '100%', background: '#0f1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#f1f5f9', fontSize: 14 }}
+                style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14 }}
               >
                 {STEP_TYPES.map(t => <option key={t.value} value={t.value}>{t.icon} {t.label}</option>)}
               </select>
             </div>
             {form.type === 'wait' && (
               <div>
-                <label style={{ fontSize: 12, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Days to Wait</label>
+                <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Days to Wait</label>
                 <input
                   type="number" min="1" max="60"
                   value={form.days}
                   onChange={e => setForm({ ...form, days: e.target.value })}
-                  style={{ width: '100%', background: '#0f1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#f1f5f9', fontSize: 14 }}
+                  style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14 }}
                 />
               </div>
             )}
@@ -180,32 +180,32 @@ const CampaignEmail = ({ campaignId }) => {
           {form.type === 'email' && (
             <>
               <div>
-                <label style={{ fontSize: 12, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Subject *</label>
+                <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Subject *</label>
                 <input
                   type="text"
                   value={form.subject}
                   onChange={e => setForm({ ...form, subject: e.target.value })}
                   placeholder="e.g. Your floor plans are ready"
-                  style={{ width: '100%', background: '#0f1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#f1f5f9', fontSize: 14, boxSizing: 'border-box' }}
+                  style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14, boxSizing: 'border-box' }}
                   required
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Body</label>
+                <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Body</label>
                 <textarea
                   value={form.body}
                   onChange={e => setForm({ ...form, body: e.target.value })}
                   placeholder="Hi {name}, thanks for joining..."
                   rows={4}
-                  style={{ width: '100%', background: '#0f1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#f1f5f9', fontSize: 14, resize: 'vertical', boxSizing: 'border-box' }}
+                  style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14, resize: 'vertical', boxSizing: 'border-box' }}
                 />
               </div>
             </>
           )}
 
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '10px 20px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>Cancel</button>
-            <button type="submit" disabled={saving} style={{ padding: '10px 24px', background: '#6366f1', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>
+            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '10px 20px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--app-muted)', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>Cancel</button>
+            <button type="submit" disabled={saving} style={{ padding: '10px 24px', background: 'var(--app-accent)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>
               {saving ? 'Saving…' : 'Add Step'}
             </button>
           </div>
@@ -214,12 +214,12 @@ const CampaignEmail = ({ campaignId }) => {
 
       {/* Steps list */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>Loading steps…</div>
+        <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--app-dim)' }}>Loading steps…</div>
       ) : steps.length === 0 ? (
         <div className="camp-empty" style={{ textAlign: 'center', padding: '3rem' }}>
           <span style={{ fontSize: 40, display: 'block', marginBottom: 12, opacity: 0.5 }}>✉️</span>
-          <h3 style={{ color: '#f1f5f9', marginBottom: 8 }}>No steps yet</h3>
-          <p style={{ color: '#64748b', fontSize: 14 }}>
+          <h3 style={{ color: 'var(--app-heading)', marginBottom: 8 }}>No steps yet</h3>
+          <p style={{ color: 'var(--app-dim)', fontSize: 14 }}>
             {isAdmin ? 'Click "Add Step" to build your email sequence.' : 'No email steps configured for this campaign yet.'}
           </p>
         </div>

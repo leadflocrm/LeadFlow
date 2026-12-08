@@ -76,7 +76,7 @@
 .nb-item .w { font-size: 11px; color: var(--app-dim); margin-top: 4px; }
 .nb-item.urgent .t { color: var(--app-red); }
 
-.eg-code { position: relative; background: #0f1021; color: #e5e7eb; border-radius: 10px; padding: 12px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; }
+.eg-code { position: relative; background: #0f1021; color: var(--app-heading); border-radius: 10px; padding: 12px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; }
 .eg-code .eg-btn { position: absolute; top: 8px; right: 8px; padding: 4px 8px; font-size: 12px; }
 .eg-keyrow { display: flex; gap: 8px; align-items: center; }
 .eg-keyrow code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; background: var(--app-surface2); padding: 8px 10px; border-radius: 8px; font-size: 12px; }

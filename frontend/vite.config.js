@@ -10,9 +10,9 @@ export default defineConfig({
         // Long-lived vendor chunks: they change rarely, so browsers keep them cached between releases.
         codeSplitting: {
           groups: [
-            { name: 'react-vendor', test: /node_modules[\/](react|react-dom|react-router|react-router-dom|scheduler)[\/]/ },
-            { name: 'supabase', test: /node_modules[\/]@supabase[\/]/ },
-            { name: 'charts', test: /node_modules[\/](recharts|d3-[^\/]+|victory-vendor)[\/]/ },
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+            { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/ },
           ],
         },
       },

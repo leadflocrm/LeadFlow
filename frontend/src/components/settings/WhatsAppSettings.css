@@ -169,7 +169,7 @@
 
 .whatsapp-status-badge.connected {
   background-color: #10b9811a; /* green-500/10 */
-  color: #10b981;
+  color: var(--app-green);
   border: 1px solid #10b98133;
 }
 

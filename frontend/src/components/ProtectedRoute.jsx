@@ -9,7 +9,7 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
     return (
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        height: '100vh', background: '#0B0F14', color: '#8E939D', fontSize: '0.9rem'
+        height: '100vh', background: 'var(--app-bg)', color: 'var(--app-muted)', fontSize: '0.9rem'
       }}>
         Loading…
       </div>

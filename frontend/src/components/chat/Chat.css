@@ -263,7 +263,7 @@
 .wa-deal-badge {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #4ade80;
+  color: var(--app-green);
   background: rgba(74,222,128,0.1);
   border: 1px solid rgba(74,222,128,0.15);
   border-radius: 6px;
@@ -360,7 +360,7 @@
 .wa-service-warn {
   background: rgba(234,179,8,0.1);
   border-top: 1px solid rgba(234,179,8,0.15);
-  color: #fbbf24;
+  color: var(--app-amber);
   font-size: 0.78rem;
   padding: 0.5rem 1.25rem;
   text-align: center;
@@ -496,7 +496,7 @@
 .wa-ai-badge {
   font-size: 0.7rem;
   font-weight: 600;
-  color: #a5b4fc;
+  color: var(--app-purple);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -526,7 +526,7 @@
   background: rgba(99, 102, 241, 0.15);
   border: 1px solid rgba(99, 102, 241, 0.3);
   border-radius: 50%;
-  color: #a5b4fc;
+  color: var(--app-purple);
   font-size: 1rem;
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;

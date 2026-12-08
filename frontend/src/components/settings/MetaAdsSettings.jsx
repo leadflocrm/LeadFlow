@@ -84,7 +84,7 @@ const MetaAdsSettings = () => {
       </div>
 
       {msg && <p role="status" style={{ color: msg.ok ? '#4ade80' : '#f87171' }}>{msg.text}</p>}
-      {st.tokenExpired && <p style={{ color: '#fbbf24' }}>Your Facebook connection expired. Please reconnect.</p>}
+      {st.tokenExpired && <p style={{ color: 'var(--app-amber)' }}>Your Facebook connection expired. Please reconnect.</p>}
 
       {/* Step 1: connect Facebook */}
       {(!st.connected || st.tokenExpired) && (
@@ -113,7 +113,7 @@ const MetaAdsSettings = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <strong>{st.pageName}</strong>
-              <span style={{ marginLeft: 8, color: '#4ade80' }}>● Receiving leads</span>
+              <span style={{ marginLeft: 8, color: 'var(--app-green)' }}>● Receiving leads</span>
             </div>
             <button className="meta-guide-btn" onClick={syncForms} disabled={busy}><RefreshCw size={14} /> Refresh forms</button>
           </div>

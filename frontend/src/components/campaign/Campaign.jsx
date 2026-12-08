@@ -126,7 +126,7 @@ const Campaign = () => {
 
       {/* Loading */}
       {loading && (
-        <div style={{ textAlign: 'center', padding: '4rem', color: '#64748b' }}>
+        <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--app-dim)' }}>
           Loading campaigns…
         </div>
       )}
@@ -164,7 +164,7 @@ const Campaign = () => {
                   </div>
                 </div>
                 <div className="camp-card-footer">
-                  <span className="camp-budget-info" style={{ color: '#64748b', fontSize: '12px' }}>
+                  <span className="camp-budget-info" style={{ color: 'var(--app-dim)', fontSize: '12px' }}>
                     {new Date(camp.created_at).toLocaleDateString()}
                   </span>
                   <button className="camp-open-btn" onClick={e => { e.stopPropagation(); navigate(`/app/campaign/${camp.id}`); }}>
@@ -176,10 +176,10 @@ const Campaign = () => {
           })}
 
           {campaigns.length === 0 && (
-            <div className="camp-empty" style={{ gridColumn: '1 / -1', padding: '6rem', background: 'var(--surface-color)', borderRadius: '1rem' }}>
+            <div className="camp-empty" style={{ gridColumn: '1 / -1', padding: '6rem', background: 'var(--app-surface)', borderRadius: '1rem' }}>
               <span style={{ fontSize: '3rem', opacity: 0.5 }}>🚀</span>
               <h3>No campaigns yet</h3>
-              <p style={{ color: 'var(--text-secondary)' }}>Click "New Campaign" to launch your first one.</p>
+              <p style={{ color: 'var(--app-muted)' }}>Click "New Campaign" to launch your first one.</p>
               <button className="btn-primary" style={{ marginTop: '1.5rem' }} onClick={() => setShowCreate(true)}>
                 + Create Campaign
               </button>

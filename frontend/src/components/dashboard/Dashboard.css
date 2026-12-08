@@ -42,7 +42,7 @@
   font-size: 1.75rem;
   font-weight: 800;
   color: var(--app-heading);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-display);
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -167,7 +167,7 @@
   font-size: 1.3rem;
   font-weight: 800;
   color: var(--app-heading);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-display);
   line-height: 1;
 }
 .db-activity-sub {

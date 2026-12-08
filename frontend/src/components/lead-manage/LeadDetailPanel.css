@@ -64,8 +64,8 @@
 }
 
 .tab-btn.active {
-  color: #4361ee;
-  border-bottom-color: #4361ee;
+  color: var(--app-accent);
+  border-bottom-color: var(--app-accent);
 }
 
 .panel-body {
@@ -164,7 +164,7 @@
 
 .msg-bubble.outbound {
   align-self: flex-end;
-  background: #4361ee;
+  background: var(--app-accent);
   color: var(--app-heading);
   border-bottom-right-radius: 4px;
 }

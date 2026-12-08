@@ -43,7 +43,7 @@
   font-size: 1.3rem;
   font-weight: 800;
   color: #fff;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-display);
   line-height: 1;
 }
 
@@ -366,9 +366,9 @@
   border-radius: 4px;
   display: inline-block;
 }
-.lm-nba.overdue { background: rgba(239,68,68,0.12); color: #f87171; }
-.lm-nba.hot     { background: rgba(245,158,11,0.12); color: #fbbf24; }
-.lm-nba.new     { background: rgba(99,102,241,0.12); color: #818cf8; }
+.lm-nba.overdue { background: rgba(239,68,68,0.12); color: var(--app-red); }
+.lm-nba.hot     { background: rgba(245,158,11,0.12); color: var(--app-amber); }
+.lm-nba.new     { background: rgba(99,102,241,0.12); color: var(--app-accent); }
 
 /* ════════════════════════════════════════════
    TABLE VIEW
@@ -392,7 +392,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  color: #6872a0;
+  color: var(--app-dim);
   border-bottom: 1px solid var(--app-border);
   white-space: nowrap;
   position: sticky;

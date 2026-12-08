@@ -35,22 +35,22 @@ const ConfirmDialog = ({
     >
       <div
         style={{
-          background: '#1a1d27', border: '1px solid rgba(255,255,255,0.08)',
+          background: 'var(--app-surface2)', border: '1px solid rgba(255,255,255,0.08)',
           borderRadius: 16, padding: '2rem', width: '100%', maxWidth: 420, margin: '1rem',
           animation: 'confirm-in 0.15s ease-out',
         }}
         onClick={e => e.stopPropagation()}
       >
         <div style={{ fontSize: 32, marginBottom: 12 }}>{danger ? '🗑️' : '❓'}</div>
-        <h3 style={{ fontSize: 18, fontWeight: 700, color: '#f1f5f9', marginBottom: 8 }}>{title}</h3>
-        {message && <p style={{ fontSize: 14, color: '#94a3b8', marginBottom: 24, lineHeight: 1.6 }}>{message}</p>}
+        <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--app-heading)', marginBottom: 8 }}>{title}</h3>
+        {message && <p style={{ fontSize: 14, color: 'var(--app-muted)', marginBottom: 24, lineHeight: 1.6 }}>{message}</p>}
 
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
           <button
             onClick={onCancel}
             style={{
               background: 'transparent', border: '1px solid rgba(255,255,255,0.1)',
-              color: '#94a3b8', borderRadius: 8, padding: '10px 20px', fontSize: 14, cursor: 'pointer',
+              color: 'var(--app-muted)', borderRadius: 8, padding: '10px 20px', fontSize: 14, cursor: 'pointer',
             }}
           >
             {cancelLabel}

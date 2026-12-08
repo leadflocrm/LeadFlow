@@ -410,7 +410,7 @@
 }
 
 .cd-bar-sent  { background-color: var(--app-accent); }
-.cd-bar-reply { background-color: #fbbf24; }
+.cd-bar-reply { background-color: var(--app-amber); }
 
 .cd-bar-label {
   font-size: 0.68rem;
@@ -419,7 +419,7 @@
 
 /* ── Action button additions ─────────────────────── */
 .cd-btn-danger {
-  color: #f87171 !important;
+  color: var(--app-red) !important;
   border-color: rgba(248, 113, 113, 0.3) !important;
 }
 .cd-btn-danger:hover { background: rgba(248, 113, 113, 0.08) !important; }
@@ -431,7 +431,7 @@
   border: 1px solid rgba(52,211,153,0.25);
   border-radius: 8px;
   font-size: 0.8rem;
-  color: #34d399;
+  color: var(--app-green);
 }
 
 /* ── No data state ───────────────────────────────── */
@@ -501,7 +501,7 @@
   transition: border-color 0.15s;
 }
 .cd-modal-input:focus { border-color: var(--app-accent); }
-.cd-modal-err { font-size: 0.75rem; color: #f87171; margin: 0; }
+.cd-modal-err { font-size: 0.75rem; color: var(--app-red); margin: 0; }
 .cd-modal-actions {
   display: flex;
   gap: 0.75rem;

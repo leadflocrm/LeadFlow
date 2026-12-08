@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Search, Command, LogOut, Settings, CreditCard, HelpCircle, Sun, Moon, Monitor } from 'lucide-react';
 import { useTheme } from '../../utils/theme';
 import CommandPalette from './CommandPalette';
 import NotificationBell from './NotificationBell';
+import { visibleNav, titleFor } from '../layout/navConfig';
 import './Header.css';
 
 const Header = () => {
@@ -12,6 +13,8 @@ const Header = () => {
   const navigate = useNavigate();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { preference, theme, setTheme } = useTheme();
+  const { pathname } = useLocation();
+  const title = useMemo(() => titleFor(pathname, visibleNav(isAdmin)), [pathname, isAdmin]);
 
   // ⌘K / Ctrl+K anywhere opens search
   useEffect(() => {
@@ -35,6 +38,12 @@ const Header = () => {
     <header className="header-modern">
       {/* ── Left: Logo + Org breadcrumb ── */}
       <div className="header-left">
+        {/* Desktop: where you are. The sidebar carries the brand. */}
+        <div className="header-title">
+          {title.section && <><span className="header-crumb">{title.section}</span><span className="header-crumb-sep">›</span></>}
+          <h1 className="header-page">{title.page}</h1>
+        </div>
+        {/* Phones (no sidebar): brand and company */}
         <NavLink to="/app" className="header-logo" title="LeadFlow Home">
           <span className="header-logo-text">LF</span>
         </NavLink>

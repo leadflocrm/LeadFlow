@@ -58,7 +58,7 @@
 /* ── Overdue Row Glow ────────────────────────────────────────────────────── */
 .overdue-row {
   background: rgba(239, 68, 68, 0.06) !important;
-  border-left: 3px solid #ef4444;
+  border-left: 3px solid var(--app-red);
   animation: overdue-pulse 3s ease-in-out infinite;
 }
 
@@ -73,7 +73,7 @@
   gap: 4px;
   font-size: 0.65rem;
   font-weight: 700;
-  color: #ef4444;
+  color: var(--app-red);
   background: rgba(239, 68, 68, 0.1);
   padding: 2px 7px;
   border-radius: 20px;
@@ -82,7 +82,7 @@
 }
 
 .follow-up-done {
-  color: #22c55e;
+  color: var(--app-green);
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -97,7 +97,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  color: var(--app-red);
   border: 1px solid rgba(239, 68, 68, 0.3);
   cursor: pointer;
   transition: all 0.2s;
@@ -109,7 +109,7 @@
 }
 
 .overdue-count-badge {
-  background: #ef4444;
+  background: var(--app-red);
   color: white;
   border-radius: 99px;
   padding: 1px 6px;

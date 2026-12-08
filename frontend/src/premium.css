@@ -1,0 +1,110 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   PREMIUM LAYER — loaded last. Typography, glass cards, accent glow.
+   Works in both themes: every value reads a theme token.
+   ══════════════════════════════════════════════════════════════════════════ */
+/* Plus Jakarta Sans is loaded in index.html */
+
+:root {
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --header-h: 60px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+}
+
+/* ── Typography ─────────────────────────────────────────────────────────── */
+body { font-family: var(--font-body); font-feature-settings: 'cv11', 'ss01'; }
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -.02em; }
+h1 { font-weight: 800; }
+h2, h3 { font-weight: 700; }
+/* Figures line up in tables, stats and money */
+td, .eg-stat, .stat-card-premium, .kpi-card, .emp-stat-card, [class*="stat-val"], [class*="stat-value"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Glass cards ────────────────────────────────────────────────────────── */
+.main-viewport :is(
+  .eg-card, .eg-stat, .stat-card-premium, .kpi-card, .ai-panel, .help-card,
+  .emp-stat-card, .emp-lead-card, .sq-card, .sq-stats, .sq-estimate,
+  .wf-card, .wf-template-card, .whatsapp-toggle-card, .whatsapp-guide-card,
+  .team-guide-card, .wiz-summary-card, .wiz-channel-card
+) {
+  background-image: var(--glass-bg);
+  border-color: var(--glass-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-sm);
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.main-viewport :is(.eg-stat, .stat-card-premium, .kpi-card, .emp-stat-card, .wf-card, .sq-card, .wf-template-card, .wiz-channel-card):hover {
+  border-color: color-mix(in srgb, var(--app-accent) 40%, transparent);
+  box-shadow: var(--glow);
+  transform: translateY(-1px);
+}
+
+/* Big numbers on stat cards get the display face */
+.main-viewport :is(.eg-stat, .stat-card-premium, .kpi-card, .emp-stat-card) :is(strong, h2, h3, [class*="value"], [class*="val"]) {
+  font-family: var(--font-display);
+  letter-spacing: -.03em;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.btn-primary, .eg-btn.primary, .eg-btn-primary,
+.main-viewport button[type="submit"]:not([class*="link"]):not([class*="icon"]):not([class*="secondary"]) {
+  background: var(--accent-grad);
+  color: var(--app-on-accent);
+  border: none;
+  box-shadow: var(--glow);
+}
+.btn-primary:hover, .eg-btn.primary:hover, .eg-btn-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-accent) 50%, transparent), 0 10px 30px color-mix(in srgb, var(--app-accent) 32%, transparent);
+  transform: translateY(-1px);
+}
+.btn-secondary { background: var(--glass-bg), var(--app-surface); border-color: var(--glass-border); }
+.btn-secondary:hover { border-color: var(--app-border-strong); }
+
+/* ── Form fields ────────────────────────────────────────────────────────── */
+:where(input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"],
+input[type="date"], input[type="datetime-local"], input[type="search"], input[type="url"], select, textarea) {
+  background-color: var(--app-surface2);
+  border-color: var(--app-border);
+  border-radius: 10px;
+}
+:where(input, select, textarea):focus {
+  border-color: var(--app-accent) !important;
+  box-shadow: var(--focus-ring);
+}
+
+/* ── Tables ─────────────────────────────────────────────────────────────── */
+.main-viewport thead th {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+.main-viewport tbody tr { transition: background var(--dur-fast) ease; }
+.main-viewport tbody tr:hover { background: color-mix(in srgb, var(--app-accent) 5%, transparent); }
+
+/* ── Overlays: dialogs, drawers, palettes float on blurred glass ─────────── */
+.eg-overlay, .cp-overlay, .mn-overlay, .detail-panel-overlay { backdrop-filter: blur(6px); }
+.eg-dialog, .cp-box, .nb-panel, .profile-dropdown, .detail-panel {
+  border-color: var(--glass-border) !important;
+  box-shadow: var(--sh-lg) !important;
+}
+
+/* ── Skeletons follow the theme ─────────────────────────────────────────── */
+.skel {
+  background: linear-gradient(90deg, var(--skel-a) 0, var(--skel-b) 80px, var(--skel-a) 160px);
+  background-size: 800px 100%;
+}
+
+/* ── Selection & scrollbars ─────────────────────────────────────────────── */
+::selection { background: color-mix(in srgb, var(--app-accent) 30%, transparent); }
+[data-theme="dark"] .main-viewport { scrollbar-color: rgba(255, 255, 255, .12) transparent; }
+
+/* ── Small fixes ────────────────────────────────────────────────────────── */
+/* Empty states: icon, text and call-to-action stacked on one centre line */
+.camp-empty { display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* Sliders, progress and other native controls use the accent */
+input[type="range"], progress { accent-color: var(--app-accent); }

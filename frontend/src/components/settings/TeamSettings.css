@@ -99,7 +99,7 @@
 
 .team-role-badge.admin {
   background-color: #10b9811a;
-  color: #10b981;
+  color: var(--app-green);
 }
 
 .team-role-badge.member {

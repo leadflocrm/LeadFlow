@@ -202,7 +202,7 @@ const TableRow = ({ lead, idx, availableUsers, isAdmin, onOpen, onUpdate, isSele
           )
         )}
       </td>
-      <td style={{ fontSize: '0.8rem', color: '#4ade80', fontWeight: 600 }}>
+      <td style={{ fontSize: '0.8rem', color: 'var(--app-green)', fontWeight: 600 }}>
         {lead.dealValue > 0 ? money(lead.dealValue) : '—'}
       </td>
       <td>
@@ -419,15 +419,15 @@ const LeadManage = ({ campaignId, campaignSource }) => {
     <div className="lm-page">
       {/* ── Top Stats Bar ── */}
       <div className="lm-stats-bar">
-        <div className="lm-stat"><span className="lm-stat-label">Total Leads</span><span className="lm-stat-val" style={{ color: '#818cf8' }}>{leads.length}</span></div>
+        <div className="lm-stat"><span className="lm-stat-label">Total Leads</span><span className="lm-stat-val" style={{ color: 'var(--app-accent)' }}>{leads.length}</span></div>
         <div className="lm-stat-div" />
-        <div className="lm-stat"><span className="lm-stat-label">High Score</span><span className="lm-stat-val" style={{ color: '#34d399' }}>{highScore}</span></div>
+        <div className="lm-stat"><span className="lm-stat-label">High Score</span><span className="lm-stat-val" style={{ color: 'var(--app-green)' }}>{highScore}</span></div>
         <div className="lm-stat-div" />
         <div className="lm-stat"><span className="lm-stat-label">Pipeline Value</span><span className="lm-stat-val" style={{ color: 'var(--app-heading)' }}>{money(totalValue)}</span></div>
         <div className="lm-stat-div" />
         <div className="lm-stat"><span className="lm-stat-label">Overdue</span><span className="lm-stat-val" style={{ color: overdue > 0 ? '#f87171' : '#4b4b5e' }}>{overdue}</span></div>
         <div className="lm-stat-div" />
-        <div className="lm-stat"><span className="lm-stat-label">Closed</span><span className="lm-stat-val" style={{ color: '#34d399' }}>{leads.filter(l => l.status === 'Closed').length}</span></div>
+        <div className="lm-stat"><span className="lm-stat-label">Closed</span><span className="lm-stat-val" style={{ color: 'var(--app-green)' }}>{leads.filter(l => l.status === 'Closed').length}</span></div>
         <div className="lm-actions-right">
           {syncing && <span className="lm-syncing">Syncing…</span>}
           <button className="lm-btn-secondary" onClick={() => setShowImportModal(true)}>↑ Import CSV</button>
