@@ -14,7 +14,7 @@ const thanksPage = (msg) => `<!doctype html><meta charset="utf-8"><meta name="vi
 <title>Thank you</title><body style="font-family:system-ui;display:grid;place-items:center;min-height:90vh;margin:0">
 <div style="text-align:center;max-width:420px;padding:24px"><h1>Thank you!</h1><p>${esc(msg)}</p></div></body>`;
 
-const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid', 'fbclid'];
 
 export default function captureRoutes({ ingestLead }) {
   const router = Router();
@@ -43,6 +43,8 @@ export default function captureRoutes({ ingestLead }) {
         email: b.email, phone: b.phone, company: b.company, message: b.message,
         source: b.source || (utm.gclid ? 'Google Ads' : utm.fbclid ? 'Meta Ads' : 'Website'),
         utm, landingPage: b.page_url || req.headers.referer,
+        // Ads created in the app tag their links with the campaign id, which ties the lead to its ad spend.
+        adCampaignId: /^\d+$/.test(utm.utm_id || '') ? utm.utm_id : null,
         consent: ['yes', 'true', 'on', true].includes(b.consent)
           ? { source: 'website_form', text: String(b.consent_text || 'Website form consent').slice(0, 500), ip: (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim().slice(0, 64) }
           : null,

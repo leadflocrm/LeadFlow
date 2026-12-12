@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import './DashboardComponents.css';
 import { useMoney } from '../../utils/money';
 
@@ -52,7 +53,7 @@ export const LeadListPanel = ({ leads = [] }) => {
         const priColor = PRIORITY_COLOR[l.priority] || '#7c6cfc';
         const stColor  = STATUS_COLOR[l.status]    || '#6b6b96';
         return (
-          <div key={i} className="dc-table-row">
+          <Link key={l.id || l._id || i} to={`/app/leads?lead=${l.id || l._id}`} className="dc-table-row">
             <div className="dc-row-name">
               <div
                 className="dc-avatar-xs"
@@ -70,7 +71,7 @@ export const LeadListPanel = ({ leads = [] }) => {
               {money(l.deal_value || 0)}
             </span>
             <span className="dc-time-ago">{timeAgo(l.created_at)}</span>
-          </div>
+          </Link>
         );
       })}
       {recent.length === 0 && (
@@ -79,46 +80,6 @@ export const LeadListPanel = ({ leads = [] }) => {
     </div>
   );
 };
-
-// ── Pipeline Panel — real data passed from Dashboard ───────────────────────
-export const PipelinePanel = ({ data = [] }) => (
-  <div className="dc-pipeline">
-    {data.map((s, i) => (
-      <div key={i} className="dc-pipe-row">
-        <span className="dc-pipe-label">{s.status}</span>
-        <div className="dc-pipe-track">
-          <div
-            className="dc-pipe-fill"
-            style={{ width: `${s.pct}%`, background: s.color }}
-          />
-        </div>
-        <span className="dc-pipe-count">{s.count}</span>
-        <span className="dc-pipe-pct">{s.pct}%</span>
-      </div>
-    ))}
-    {data.length === 0 && (
-      <p className="dc-empty">No leads in pipeline yet.</p>
-    )}
-  </div>
-);
-
-// ── Source Panel — real data passed from Dashboard ─────────────────────────
-export const SourcePanel = ({ data = [] }) => (
-  <div className="dc-sources">
-    {data.slice(0, 8).map((s, i) => (
-      <div key={i} className="dc-src-row">
-        <span className="dc-src-name">{s.source}</span>
-        <div className="dc-src-track">
-          <div className="dc-src-fill" style={{ width: `${s.pct}%` }} />
-        </div>
-        <span className="dc-src-count">{s.count}</span>
-      </div>
-    ))}
-    {data.length === 0 && (
-      <p className="dc-empty">No source data yet.</p>
-    )}
-  </div>
-);
 
 // ── Team Performance — mock data (no team API yet) ────────────────────────
 export const TeamPerformance = () => {
@@ -149,41 +110,6 @@ export const TeamPerformance = () => {
           </p>
         </div>
       ))}
-    </div>
-  );
-};
-
-// ── Activity Snapshot — real computed metrics from leads ───────────────────
-export const ActivitySnapshot = ({ leads = [] }) => {
-  const money = useMoney();
-  const [weekAgo] = useState(() => Date.now() - 7 * 24 * 60 * 60 * 1000);
-
-  const wonTotal    = leads.filter(l => ['Won', 'Closed'].includes(l.status)).length;
-  const wonThisWeek = leads.filter(l => ['Won', 'Closed'].includes(l.status) && new Date(l.created_at).getTime() > weekAgo).length;
-  const hotActive   = leads.filter(l => l.priority === 'high' && !['Won', 'Closed', 'Lost'].includes(l.status)).length;
-
-  const dealsWithValue = leads.filter(l => (l.deal_value || 0) > 0);
-  const avgDeal = dealsWithValue.length > 0
-    ? Math.round(dealsWithValue.reduce((s, l) => s + (l.deal_value || 0), 0) / dealsWithValue.length)
-    : 0;
-
-  return (
-    <div className="db-activity-strip">
-      <div className="db-activity-cell">
-        <span className="db-activity-label">Won Total</span>
-        <span className="db-activity-val">{wonTotal}</span>
-        <span className="db-activity-sub">{wonThisWeek} this week</span>
-      </div>
-      <div className="db-activity-cell">
-        <span className="db-activity-label">Hot &amp; Active</span>
-        <span className="db-activity-val">{hotActive}</span>
-        <span className="db-activity-sub">High priority leads</span>
-      </div>
-      <div className="db-activity-cell">
-        <span className="db-activity-label">Avg Deal Value</span>
-        <span className="db-activity-val">{money(avgDeal)}</span>
-        <span className="db-activity-sub">across all leads</span>
-      </div>
     </div>
   );
 };

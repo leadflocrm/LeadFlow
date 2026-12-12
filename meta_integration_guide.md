@@ -1,208 +1,97 @@
-# Meta Lead Ads — Direct Real-Time Integration (SaaS Model)
+# Facebook & Instagram ads: setup guide
 
-## How It Works (Zero Manual Upload)
+Once this is done you can create ads, publish them, pause them, change budgets and see results from
+**Marketing → Facebook & Instagram**. Leads from the ads arrive in the CRM on their own.
 
-When someone fills a Facebook or Instagram Lead Ad form, Meta **instantly pushes** the lead data to your server via a **Webhook**. No file download, no manual export — fully automatic.
+There are two jobs. The **app owner** does part 1 once. Each **company manager** does part 2 for their own account.
 
-```
-Customer fills Lead Ad form
-        │
-        ▼
-  Meta's servers
-        │ (instant POST within ~1 second)
-        ▼
-Your Backend Webhook  ──▶  Fetch full lead from Graph API  ──▶  Save to MongoDB
-        │
-        ▼
-Lead appears in CRM dashboard immediately
-```
+## Before you start
 
----
+| You need | Where to get it |
+|---|---|
+| A Facebook Page you are an admin of | facebook.com/pages/create |
+| A Meta Business portfolio that owns the Page | business.facebook.com |
+| An ad account with a payment method | Business settings → Accounts → Ad accounts |
+| An Instagram account linked to the Page (optional) | Page settings → Linked accounts |
+| A public privacy policy page | The app has one at `https://<your-frontend>/privacy` |
 
-## The 3-Layer Architecture for SaaS
+## Part 1: the Meta app (app owner, once)
 
-Since you're selling subscriptions, **you have two roles**:
+1. Go to **developers.facebook.com → My Apps → Create app**. Choose the business type and link your Business portfolio.
+2. Add the products **Facebook Login**, **Webhooks** and **Marketing API**.
+3. **App settings → Basic**: copy the App ID and App secret. Fill in the privacy policy URL and app domain.
+4. **Facebook Login → Settings → Valid OAuth Redirect URIs**: add your callback address, exactly as it appears in
+   `META_REDIRECT_URI`:
+   `https://<your-frontend>/app/meta/callback`
+5. **Webhooks → Page**:
+   - Callback URL: `https://<your-api>/webhook/meta`
+   - Verify token: the value of `META_WEBHOOK_VERIFY_TOKEN`
+   - Subscribe to the **leadgen** field
+6. Put the values in `backend/.env` (and in your host's environment settings), then restart the backend:
 
-| Role | Who | What they do |
-|------|-----|-------------|
-| **App Owner** | You (LeadFlow) | Create one Facebook App once. Set up webhooks. |
-| **Client** | Your subscriber | Connects their Facebook/Instagram Page via OAuth. |
+   ```
+   META_APP_ID=
+   META_APP_SECRET=
+   META_WEBHOOK_VERIFY_TOKEN=any-long-random-text
+   META_REDIRECT_URI=https://<your-frontend>/app/meta/callback
+   ```
 
-You never touch the client's Facebook account. They just click "Connect Facebook" in your CRM, authorize the app, and that's it — their leads flow in automatically.
+### Permissions
 
----
+The app asks for these when someone connects Facebook:
 
-## Step-by-Step Flow
+| Permission | Why it is needed |
+|---|---|
+| `ads_management` | Create, pause and edit ads, upload images |
+| `ads_read` | Spend and results |
+| `pages_manage_ads` | Create lead forms |
+| `pages_show_list`, `pages_read_engagement` | List your Pages and run ads as the Page |
+| `pages_manage_metadata` | Receive leads from the Page instantly |
+| `leads_retrieval` | Read the leads |
+| `business_management` | Reach Pages and ad accounts owned by a Business portfolio |
 
-### 1. You Create a Facebook Developer App (Once)
+**Using it only for your own business?** While the app is in development mode, anyone with a role on the app
+(admin, developer, tester) can connect without review.
 
-- Go to [developers.facebook.com](https://developers.facebook.com)
-- Create an App → Choose **"Business"** type
-- Add the **"Facebook Login"** and **"Webhooks"** products
-- Add the **"Leads Retrieval"** permission (`leads_retrieval`, `pages_read_engagement`)
-- Set your **Webhook Callback URL**: `https://yourapp.com/api/webhooks/facebook`
-- Set a **Verify Token** (any secret string you define, stored in your `.env`)
-- Submit the app for **Meta App Review** to get `leads_retrieval` approved for production
+**Selling it to other companies?** Complete **Business verification**, then request **Advanced access** for every
+permission above in **App Review**. Meta asks for a short screen recording of each one being used. Switch the app
+to **Live** afterwards.
 
-> [!IMPORTANT]
-> During development, use your own test Facebook Page. You don't need App Review approved to test with yourself.
+### Testing on your own computer
 
-### 2. Client Connects Their Page (OAuth — Per Subscriber)
+- Sign-in and creating ads work with `http://localhost:5173/app/meta/callback` while the app is in development mode.
+- The webhook does not: Meta cannot reach `localhost`. Use the deployed API or a tunnel such as `cloudflared` or `ngrok`.
+- If port 5173 is busy, the frontend starts on another port. Change `META_REDIRECT_URI` and `CORS_ORIGIN` to match.
 
-Each client goes to **Settings → Integrations → Connect Facebook** in your CRM and clicks a button. This opens Meta's standard OAuth dialog:
+## Part 2: connect a company (manager)
 
-```
-Your CRM                       Meta OAuth Dialog
-────────                       ─────────────────
-"Connect Facebook" btn  ──▶    "LeadFlow wants access to:"
-                               ✓ Read your Page's lead ads
-                               ✓ Manage your Page
-                               [Allow]  [Cancel]
-                                  │
-                                  ▼
-                         Redirect back to CRM with code
-                                  │
-                                  ▼
-                     Exchange code for Page Access Token
-                                  │
-                                  ▼
-                      Store token in DB (encrypted, not hashed)
-                      Subscribe webhook to their Page
-```
+1. **Settings → Meta Connection → Connect Facebook**. Accept every permission.
+2. Choose the **Page**.
+3. Under **Ad spend**, choose the **ad account**.
+4. Accept Meta's lead ads terms once for the Page: `https://www.facebook.com/ads/leadgen/tos`
+5. Open **Marketing → Facebook & Instagram**. If something is missing, the page shows which step.
 
-**What you store per client in your DB:**
-```json
-{
-  "fbPageId": "123456789",
-  "fbPageAccessToken": "EAA...",  // long-lived, encrypted
-  "fbPageName": "Client's Business Page",
-  "webhookSubscribed": true
-}
-```
+Anyone who connected before ad creation was added must reconnect once, to grant the two new permissions.
 
-### 3. Webhook Receives Lead in Real-Time
+## Creating an ad
 
-When a lead comes in, Meta POSTs to your backend:
+**Create ad** has five steps: goal, audience, budget, ad, review.
 
-```json
-{
-  "object": "page",
-  "entry": [{
-    "id": "PAGE_ID",
-    "changes": [{
-      "value": {
-        "form_id": "FORM_ID",
-        "leadgen_id": "LEAD_ID",   ← This is what Meta sends
-        "page_id": "PAGE_ID",
-        "ad_id": "AD_ID"
-      },
-      "field": "leadgen"
-    }]
-  }]
-}
-```
+- **Save paused** creates the ad without spending anything. Turn it on later from the list.
+- **Publish** sends it to Meta for review. It starts spending once approved.
+- Property, job and finance ads must be declared on the first step. Meta does not let these be narrowed by age, gender or interests.
+- Meta charges your ad account's payment method directly. Set an **account spending limit** in Meta's billing settings as a safety net.
 
-### 4. Backend Fetches Full Lead Data
+Not covered yet: video, carousel and click-to-WhatsApp ads. Make those in Meta Ads Manager. They still appear in the list and reports.
 
-Using the `leadgen_id`, your backend calls the Graph API:
+## If something goes wrong
 
-```
-GET https://graph.facebook.com/v19.0/{leadgen_id}?access_token={PAGE_TOKEN}
-```
-
-Response:
-```json
-{
-  "id": "LEAD_ID",
-  "created_time": "2026-04-15T00:00:00+0000",
-  "field_data": [
-    { "name": "full_name",    "values": ["John Doe"] },
-    { "name": "email",        "values": ["john@gmail.com"] },
-    { "name": "phone_number", "values": ["+91 9876543210"] }
-  ]
-}
-```
-
-Your backend maps this → saves to MongoDB → lead appears in the CRM instantly.
-
----
-
-## What the Client Experience Looks Like in Your CRM
-
-```
-Settings → Integrations
-─────────────────────────────────────────────────
- Facebook & Instagram Lead Ads
-
- [● Connected]  Business Page: "ABC Realtors"
- Last lead synced: 2 minutes ago
-
-       [Disconnect]    [Test Connection]
-─────────────────────────────────────────────────
-```
-
-When **not connected**:
-```
- [Connect Facebook Page]  →  Opens Meta OAuth popup
-```
-
----
-
-## What You Need to Build
-
-### Backend
-1. **OAuth flow** — `/api/integrations/facebook/auth` and `/api/integrations/facebook/callback`
-2. **Token storage** — Save `fbPageId` + `fbPageAccessToken` (encrypted) per client in the DB
-3. **Webhook subscription** — After OAuth, auto-call Meta API to subscribe the webhook to their page
-4. **Webhook receiver** — `POST /api/webhooks/facebook` that parses the lead, calls Graph API, saves to DB
-
-### Frontend
-1. **Settings → Integrations tab** — "Connect Facebook" button that launches OAuth
-2. **Connection status card** — shows page name, last sync time, disconnect option
-
----
-
-## Meta Permissions You Need (App Review)
-
-| Permission | Why |
-|-----------|-----|
-| `leads_retrieval` | Read lead data from Lead Ad forms |
-| `pages_read_engagement` | See which pages the user manages |
-| `pages_manage_metadata` | Subscribe webhooks to their page |
-
-> [!NOTE]
-> App Review takes 3–5 business days. You can develop and test with your own Facebook test pages immediately without review.
-
----
-
-## Important for SaaS Multi-Tenancy
-
-Each subscriber's **Page Access Token is unique** to their Facebook page. Your webhook endpoint receives ALL leads from ALL clients — you identify which client it belongs to via the `page_id` in the webhook payload.
-
-```
-Webhook receives lead from PAGE_ID "111"
-  → Look up which client owns PAGE_ID "111"
-  → Fetch lead using THEIR page access token
-  → Tag lead with their client/account ID
-  → Insert into DB
-```
-
-This means you need a `ClientAccount` or `User` model that stores the Facebook page tokens per subscriber.
-
----
-
-## Summary: Minimum What You Need
-
-```
-.env additions:
-FB_APP_ID=your_app_id
-FB_APP_SECRET=your_app_secret
-FB_VERIFY_TOKEN=any_random_string_you_define
-
-npm installs:
-npm install axios  (to call Graph API)
-```
-
-- No SDK required — just plain HTTPS calls to `graph.facebook.com`
-- No file uploads ever — Meta pushes leads to you automatically
-- Works for both **Facebook** and **Instagram** Lead Ads (same webhook, same app)
+| Message or symptom | Fix |
+|---|---|
+| "Meta app is not configured on the server" | `META_APP_ID` or `META_REDIRECT_URI` is missing. Set it and restart. |
+| "URL blocked" on Facebook | The redirect address in the Meta app differs from `META_REDIRECT_URI`. |
+| Connection expired | Facebook sign-ins last about 60 days. Reconnect. |
+| Error about lead ads terms | Accept them using the link in part 2, step 4. |
+| "Needs attention" on a campaign | Usually no payment method or an unpaid balance. |
+| Ad is live but leads do not arrive | Check the webhook subscription, and that the form is switched on in Meta Connection. |
+| Everything from Meta fails at once | The API version was retired. Set `META_GRAPH_VERSION` to a current one (the default is v27.0, from November 2026). |

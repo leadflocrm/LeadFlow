@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { Globe, RefreshCw, Link2, Unlink } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import MetaRoiSettings from './MetaRoiSettings';
@@ -74,8 +75,8 @@ const MetaAdsSettings = () => {
         <div className="meta-title-group">
           <div className="meta-icon-box"><Globe size={24} /></div>
           <div>
-            <h2 className="meta-title">Meta Lead Ads</h2>
-            <p className="meta-subtitle">Leads from your Facebook & Instagram lead forms flow straight into the CRM.</p>
+            <h2 className="meta-title">Meta Connection</h2>
+            <p className="meta-subtitle">Connect Facebook once to create ads and receive their leads in the CRM. <Link to="/app/ads">Go to your ads</Link></p>
           </div>
         </div>
         {st.connected && (
@@ -89,7 +90,7 @@ const MetaAdsSettings = () => {
       {/* Step 1: connect Facebook */}
       {(!st.connected || st.tokenExpired) && (
         <div className="meta-form">
-          <p>Sign in with the Facebook account that manages your Page and lead forms.</p>
+          <p>Sign in with the Facebook account that manages your Page and ad account.</p>
           <button className="meta-save-btn" onClick={connect} disabled={busy}><Link2 size={16} /> Connect Facebook</button>
         </div>
       )}
@@ -119,7 +120,7 @@ const MetaAdsSettings = () => {
           </div>
 
           {st.forms.length === 0 ? (
-            <p className="meta-hint">No lead forms found on this Page yet. Create one in Meta Ads Manager, then refresh.</p>
+            <p className="meta-hint">No lead forms found on this Page yet. You can create one while making an ad.</p>
           ) : (
             <table className="team-table" style={{ width: '100%' }}>
               <thead><tr><th>Lead form</th><th>Import leads</th></tr></thead>

@@ -1,209 +1,126 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Megaphone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import AcquisitionChart from './AcquisitionChart';
-import { LeadListPanel, PipelinePanel, SourcePanel, ActivitySnapshot } from './DashboardComponents';
+import { LeadListPanel } from './DashboardComponents';
+import { CardHead, Kpi, RangeChips, RankBars, TrendChart } from '../ui/Charts';
+import PageSkeleton from '../ui/PageSkeleton';
+import { formatMoney } from '../../utils/money';
+import '../engage/engage.css';
 import './Dashboard.css';
-import { useMoney } from '../../utils/money';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
+const DAY = 86400000;
+const ymd = (t) => new Date(t).toISOString().slice(0, 10);
 
-// Colour per known status; any custom status a company adds falls back to grey.
-const PIPELINE_STAGES = [
-  { status: 'New',         color: '#7c6cfc' },
-  { status: 'Contacted',   color: '#60a5fa' },
-  { status: 'In Progress', color: '#f6a623' },
-  { status: 'Qualified',   color: '#f6a623' },
-  { status: 'Proposal',    color: '#a78bfa' },
-  { status: 'Negotiation', color: '#fb923c' },
-  { status: 'Closed',      color: '#22d3a5' },
-  { status: 'Won',         color: '#22d3a5' },
-  { status: 'Lost',        color: '#f87171' },
-];
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
 
 const Dashboard = () => {
-  const money = useMoney();
-  const [leads,   setLeads]   = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('7D');
-  const { authFetch } = useAuth();
-
-  const fetchLeads = async () => {
-    try {
-      const r = await authFetch(`${API}/api/leads`);
-      // The leads API returns camelCase; dashboard widgets read snake_case.
-      if (r.ok) setLeads((await r.json()).map(l => ({ ...l, created_at: l.created_at || l.createdAt, deal_value: l.deal_value ?? l.dealValue ?? 0 })));
-    } catch { /* widgets show their empty state */ }
-  };
-
-  const fetchSummary = async () => {
-    try {
-      const r = await authFetch(`${API}/api/analytics/summary`);
-      if (r.ok) setSummary(await r.json());
-    } catch { /* widgets show their empty state */ }
-  };
+  const { authFetch, user } = useAuth();
+  const [days, setDays] = useState(30);
+  const [report, setReport] = useState(null); // { now, before }
+  const [leads, setLeads] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is only set after the requests resolve
-    Promise.all([fetchLeads(), fetchSummary()]).finally(() => setLoading(false));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- load once on mount
+    let alive = true;
+    const roi = (from, to) => authFetch(`${API}/api/marketing/roi?from=${ymd(from)}&to=${ymd(to)}`);
+    const now = Date.now();
+    Promise.all([roi(now - (days - 1) * DAY, now), roi(now - (2 * days - 1) * DAY, now - days * DAY)]).then(([a, b]) => {
+      if (!alive) return;
+      if (!a.ok) return setError(a.data?.message || 'Could not load your numbers.');
+      setError('');
+      setReport({ now: a.data, before: b.ok ? b.data.totals : {} });
+    }).catch(() => alive && setError('Could not reach the server. Check that it is running, then reload.'));
+    return () => { alive = false; };
+  }, [authFetch, days]);
 
+  useEffect(() => {
+    let alive = true;
+    // The leads API returns camelCase; the lead list reads snake_case.
+    authFetch(`${API}/api/leads`).then(r => {
+      if (alive) setLeads(r.ok ? r.data.map(l => ({ ...l, created_at: l.created_at || l.createdAt, deal_value: l.deal_value ?? l.dealValue ?? 0 })) : []);
+    }).catch(() => alive && setLeads([]));
+    return () => { alive = false; };
+  }, [authFetch]);
 
-  // ── Chart data ─────────────────────────────────────────────────────────
-  const getChartData = (days) => {
-    const result = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dayStr = d.toISOString().slice(0, 10);
-      const count  = leads.filter(l => (l.created_at || '').slice(0, 10) === dayStr).length;
-      result.push({ label: d.toLocaleDateString('en-US', { weekday: 'short' }), count });
-    }
-    return result;
-  };
+  if (error && !report) return <div className="dash"><div className="eg-page"><p role="alert">{error}</p></div></div>;
+  if (!report || !leads) return <div className="dash"><PageSkeleton label="Loading dashboard" /></div>;
 
-  // ── KPI values ─────────────────────────────────────────────────────────
-  const totalLeads     = summary?.total     ?? leads.length;
-  const newToday       = summary?.newToday  ?? 0;
-  const conversionRate = summary ? `${summary.conversionRate}%` : '0%';
-  const revenue        = money(summary ? summary.revenue : 0);
-  const thisMonth      = summary?.thisMonth ?? 0;
-  const trendUp        = summary?.delta != null && summary.delta >= 0;
+  const { now: data, before } = report;
+  const t = data.totals;
+  const money = (v, opts) => formatMoney(v, data.currency, opts);
+  const short = (v) => money(v, { compact: true, decimals: 1 });
 
-  // ── Pipeline data from real leads ─────────────────────────────────────
-  const known = new Set(PIPELINE_STAGES.map(s => s.status));
-  const extra = [...new Set(leads.map(l => l.status).filter(st => st && !known.has(st)))].map(status => ({ status, color: '#94a3b8' }));
-  const pipelineData = [...PIPELINE_STAGES, ...extra].map(s => {
-    const count = leads.filter(l => l.status === s.status).length;
-    const pct   = totalLeads > 0 ? Math.round((count / totalLeads) * 100) : 0;
-    return { ...s, count, pct };
-  }).filter(s => s.count > 0);
+  const today = new Date().toDateString();
+  const newToday = leads.filter(l => new Date(l.created_at).toDateString() === today).length;
+  const hot = leads.filter(l => l.priority === 'high' && l.status === 'New').length;
 
-  // ── Source breakdown from real leads ──────────────────────────────────
-  const sourceMap = {};
-  leads.forEach(l => {
-    const k = l.source || 'Unknown';
-    sourceMap[k] = (sourceMap[k] || 0) + 1;
-  });
-  const sourceCounts = Object.entries(sourceMap)
-    .map(([source, count]) => ({
-      source,
-      count,
-      pct: Math.round((count / (totalLeads || 1)) * 100),
-    }))
-    .sort((a, b) => b.count - a.count);
-
-  if (loading) {
-    return (
-      <div className="db-shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <div className="db-loading">
-          <div className="db-spinner" />
-          Loading dashboard…
-        </div>
-      </div>
-    );
-  }
+  const statuses = Object.entries(leads.reduce((m, l) => ({ ...m, [l.status || 'New']: (m[l.status || 'New'] || 0) + 1 }), {}))
+    .map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  const funnel = data.funnel.map((f, i) => ({
+    label: f.stage, value: f.count,
+    note: i && data.funnel[i - 1].count ? `${Math.round((f.count / data.funnel[i - 1].count) * 100)}% of ${data.funnel[i - 1].stage.toLowerCase()}` : null,
+  }));
+  const adCampaigns = data.campaigns.filter(c => c.spend > 0).slice(0, 5);
 
   return (
-    <div className="db-shell">
+    <div className="dash">
+      <div className="eg-page dash-page">
+        <div className="eg-head">
+          <div>
+            <h1>{greeting()}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
+            <p>{newToday} new lead{newToday === 1 ? '' : 's'} today{hot ? ` · ${hot} high-priority not contacted yet` : ''}</p>
+          </div>
+          <div className="eg-actions">
+            <RangeChips value={days} onChange={setDays} />
+            <Link className="eg-btn primary" to="/app/ads/new"><Megaphone size={14} /> Create ad</Link>
+          </div>
+        </div>
+        {error && <p role="alert" className="dash-error">{error}</p>}
 
-      {/* ── KPI Strip ── */}
-      <div className="db-kpi-strip">
-        <div className="db-kpi">
-          <span className="db-kpi-label">Total Leads</span>
-          <span className="db-kpi-val">{totalLeads.toLocaleString()}</span>
-          {summary?.delta != null && (
-            <span className={`db-kpi-delta ${trendUp ? 'up' : 'dn'}`}>
-              {trendUp ? '↑' : '↓'} {Math.abs(summary.delta)}% vs last month
-            </span>
-          )}
+        <div className="kpi-row">
+          <Kpi label="New leads" value={t.leads.toLocaleString()} now={t.leads} before={before.leads} spark={data.daily} sparkKey="leads" />
+          <Kpi label="Sales won" value={t.won.toLocaleString()} now={t.won} before={before.won} spark={data.daily} sparkKey="won" />
+          <Kpi label="Revenue" value={money(t.revenue, { compact: true, decimals: 2 })} now={t.revenue} before={before.revenue} />
+          <Kpi label="Ad spend" value={money(t.spend)} now={t.spend} before={before.spend} better={null} spark={data.daily} sparkKey="spend" />
+          <Kpi label="Cost per lead" value={money(t.cpl)} now={t.cpl} before={before.cpl} better="down" />
         </div>
-        <div className="db-kpi">
-          <span className="db-kpi-label">New Today</span>
-          <span className="db-kpi-val">{newToday}</span>
-        </div>
-        <div className="db-kpi">
-          <span className="db-kpi-label">Conversion</span>
-          <span className="db-kpi-val">{conversionRate}</span>
-        </div>
-        <div className="db-kpi">
-          <span className="db-kpi-label">Revenue</span>
-          <span className="db-kpi-val">{revenue}</span>
-        </div>
-        <div className="db-kpi">
-          <span className="db-kpi-label">This Month</span>
-          <span className="db-kpi-val">{thisMonth}</span>
-        </div>
-      </div>
 
-      {/* ── Two-Column Grid ── */}
-      <div className="db-grid">
-
-        {/* Left Column */}
-        <div className="db-left">
-
-          {/* Chart */}
-          <section className="db-section db-section--chart">
-            <div className="db-section-hd">
-              <span className="db-section-title">Lead Acquisition</span>
-              <div className="db-tab-switch">
-                {['7D', '30D'].map(t => (
-                  <button
-                    key={t}
-                    className={`db-tab-btn ${activeTab === t ? 'active' : ''}`}
-                    onClick={() => setActiveTab(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <AcquisitionChart
-              data={getChartData(activeTab === '7D' ? 7 : 30)}
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-            />
+        <div className="dash-grid">
+          <TrendChart title="Leads per day" total={`${t.leads.toLocaleString()} leads`} data={data.daily} dataKey="leads" name="leads" kind="area" height={240} />
+          <section className="eg-card">
+            <CardHead title="Sales funnel" to="/app/roi" linkText="Full report" />
+            <RankBars rows={funnel} />
           </section>
 
-          {/* Recent Leads */}
-          <section className="db-section db-section--leads">
-            <div className="db-section-hd">
-              <span className="db-section-title">Recent Leads</span>
-              <button className="db-link-btn">View All →</button>
-            </div>
+          <TrendChart title="Ad spend per day" total={money(t.spend)} data={data.daily} dataKey="spend" name="spent" fmt={(v) => money(v)} axisFmt={short} />
+          <section className="eg-card">
+            <CardHead title="Top ad campaigns" to="/app/ads" linkText="Manage ads" />
+            {adCampaigns.length ? (
+              <RankBars rows={adCampaigns.map(c => ({ label: c.label, value: c.spend, text: money(c.spend), note: `${c.leads} leads · ${money(c.cpl)} per lead · ${c.won} won` }))} />
+            ) : (
+              <div className="eg-empty">No ad spend in this period.<br /><Link className="ch-link" to="/app/ads">Set up Facebook & Instagram ads</Link></div>
+            )}
+          </section>
+
+          <section className="eg-card dash-leads">
+            <CardHead title="Recent leads" to="/app/leads" />
             <LeadListPanel leads={leads} />
           </section>
-
-        </div>
-
-        {/* Right Column */}
-        <div className="db-right">
-
-          {/* Pipeline */}
-          <section className="db-section db-section--pipeline">
-            <div className="db-section-hd">
-              <span className="db-section-title">Pipeline Stages</span>
-              <span className="db-section-count">{totalLeads} total</span>
-            </div>
-            <PipelinePanel data={pipelineData} />
-          </section>
-
-          {/* Source Breakdown */}
-          <section className="db-section db-section--sources">
-            <div className="db-section-hd">
-              <span className="db-section-title">Lead Sources</span>
-            </div>
-            <SourcePanel data={sourceCounts} />
-          </section>
-
-          {/* Activity Snapshot */}
-          <section className="db-section db-section--activity">
-            <div className="db-section-hd">
-              <span className="db-section-title">Activity Snapshot</span>
-            </div>
-            <ActivitySnapshot leads={leads} />
-          </section>
-
+          <div className="dash-stack">
+            <section className="eg-card">
+              <CardHead title="Where leads come from" />
+              <RankBars rows={data.sources.slice(0, 6).map(s => ({ label: s.label, value: s.leads }))} />
+            </section>
+            <section className="eg-card">
+              <CardHead title="All leads by status" />
+              <RankBars rows={statuses} empty="No leads yet." />
+            </section>
+          </div>
         </div>
       </div>
     </div>

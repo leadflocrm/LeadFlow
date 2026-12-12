@@ -17,6 +17,7 @@ export const NAV = [
   },
   {
     id: 'marketing', label: 'Marketing', icon: Megaphone, children: [
+      { label: 'Facebook & Instagram', path: '/app/ads', icon: Globe, admin: true },
       { label: 'Campaigns', path: '/app/campaign', icon: Megaphone },
       { label: 'Sequences', path: '/app/sequences', icon: Repeat, admin: true },
     ],
@@ -28,7 +29,7 @@ export const NAV = [
       { label: 'Team', path: '/app/settings/team', icon: Users },
       { label: 'Lead Capture', path: '/app/settings/capture', icon: Inbox },
       { label: 'WhatsApp', path: '/app/settings/whatsapp', icon: MessageCircle },
-      { label: 'Meta Ads', path: '/app/settings/meta-ads', icon: Globe },
+      { label: 'Meta Connection', path: '/app/settings/meta-ads', icon: Globe },
       { label: 'Email / SMTP', path: '/app/settings/email', icon: Mail },
       { label: 'Calling & Portals', path: '/app/settings/integrations', icon: Blocks },
       { label: 'Lead Rules', path: '/app/settings/rules', icon: ClipboardList },

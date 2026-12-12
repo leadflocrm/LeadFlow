@@ -30,6 +30,8 @@ const ResetPassword = lazy(() => import('./components/auth/ResetPassword'));
 const NotFound = lazy(() => import('./components/NotFound'));
 const MyDay = lazy(() => import('./components/engage/MyDay'));
 const MarketingROI = lazy(() => import('./components/marketing/MarketingROI'));
+const AdsManager = lazy(() => import('./components/ads/AdsManager'));
+const AdWizard = lazy(() => import('./components/ads/AdWizard'));
 const Sequences = lazy(() => import('./components/sequences/Sequences'));
 const LeadCaptureSettings = lazy(() => import('./components/settings/LeadCaptureSettings'));
 const IntegrationsSettings = lazy(() => import('./components/settings/IntegrationsSettings'));
@@ -118,6 +120,9 @@ function App() {
                 <Sequences />
               </ProtectedRoute>
             } />
+
+            <Route path="ads" element={<ProtectedRoute adminOnly><AdsManager /></ProtectedRoute>} />
+            <Route path="ads/new" element={<ProtectedRoute adminOnly><AdWizard /></ProtectedRoute>} />
 
             <Route path="roi" element={
               <ProtectedRoute adminOnly>

@@ -69,7 +69,7 @@ const LeadCaptureSettings = () => {
   // Pass ad tracking (utm_*, gclid, fbclid) from the page URL into the form
   (function () {
     var f = document.currentScript.previousElementSibling, p = new URLSearchParams(location.search);
-    ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid'].forEach(function (k) {
+    ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','utm_id','gclid','fbclid'].forEach(function (k) {
       if (p.get(k)) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = p.get(k); f.appendChild(i); }
     });
     var u = document.createElement('input'); u.type = 'hidden'; u.name = 'page_url'; u.value = location.href; f.appendChild(u);

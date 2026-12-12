@@ -6,6 +6,7 @@ import { auth } from '../middleware/auth.js';
 import { adminOnly } from '../middleware/role.js';
 import { campaignKeyOf } from '../services/attribution.js';
 import { listAdAccounts, syncMetaSpend } from '../services/metaAds.js';
+import { graphUrl } from '../services/metaGraph.js';
 
 const safe = (e) => (e.status ? e.message : 'An unexpected error occurred.');
 const DAY = 86400000;
@@ -309,7 +310,7 @@ export default function marketingRoutes() {
       if (enabled) {
         if (!/^\d{5,25}$/.test(id) || !token) return res.status(400).json({ message: 'Dataset ID and access token are required.' });
         // Prove the dataset + token work before turning it on.
-        const r = await fetch(`https://graph.facebook.com/v21.0/${id}?fields=id,name`, { headers: { Authorization: `Bearer ${token}` } });
+        const r = await fetch(`${graphUrl()}/${id}?fields=id,name`, { headers: { Authorization: `Bearer ${token}` } });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.error) return res.status(400).json({ message: `Meta rejected this dataset/token: ${j.error?.message || r.status}` });
       }

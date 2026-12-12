@@ -19,6 +19,8 @@ import { enforceSubscription } from './middleware/subscriptionEnforcement.js';
 import platformRoutes from './routes/platform.js';
 import whatsappRoutes from './routes/whatsapp.js';
 import metaRoutes from './routes/meta.js';
+import adsManagerRoutes from './routes/adsManager.js';
+import { graphUrl } from './services/metaGraph.js';
 import subscriptionRoutes from './routes/subscription.js';
 import captureRoutes from './routes/capture.js';
 import engageRoutes from './routes/engage.js';
@@ -158,6 +160,7 @@ app.use('/api/platform', platformRoutes);
 app.use('/api/subscription', subscriptionRoutes);
 app.use(engageRoutes({ logLeadActivity }));
 app.use(marketingRoutes());
+app.use(adsManagerRoutes());
 app.use(sequenceRoutes());
 app.use(privacyRoutes());
 app.use(fieldSalesRoutes({ ingestLead, logLeadActivity }));
@@ -1690,8 +1693,6 @@ app.get('/api/subscription/current', auth, async (req, res) => {
 // Tests run without a database, so the webhook must not start a background job there.
 app.use(metaRoutes({ triggerWorker: process.env.NODE_ENV === 'test' ? () => {} : triggerWorker }));
 
-const META_GRAPH = 'https://graph.facebook.com/v21.0';
-
 // ─── LeadQueue Worker (Account Isolated) ──────────────────────────────────────
 
 let isWorking = false;
@@ -1731,7 +1732,7 @@ async function processJob(job) {
     const token = dec(config?.meta_page_access_token) || dec(config?.meta_access_token);
     if (!token) throw new Error('No access token');
 
-    const r = await fetch(`${META_GRAPH}/${leadgen_id}?fields=field_data,form_id,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,platform,created_time`, {
+    const r = await fetch(`${graphUrl()}/${leadgen_id}?fields=field_data,form_id,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,platform,created_time`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const leadData = await r.json();

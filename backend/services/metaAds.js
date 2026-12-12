@@ -1,17 +1,9 @@
 import crypto from 'crypto';
 import supabase from '../config/supabaseClient.js';
 import { decryptSettings } from './secrets.js';
+import { graphUrl, metaGraph } from './metaGraph.js';
 
-const GRAPH = 'https://graph.facebook.com/v21.0';
-
-const get = async (path, token, params = {}) => {
-  const url = new URL(path.startsWith('http') ? path : `${GRAPH}${path}`);
-  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, typeof v === 'string' ? v : JSON.stringify(v)));
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || json.error) throw Object.assign(new Error(json.error?.message || `Meta API error (${res.status})`), { status: 400 });
-  return json;
-};
+const get = (path, token, params = {}) => metaGraph(path, { token, params });
 
 export const listAdAccounts = async (token) => {
   const r = await get('/me/adaccounts', token, { fields: 'id,name,currency,account_status', limit: '100' });
@@ -128,7 +120,7 @@ export async function sendCapiBatch(claimRpc = 'claim_capi_events') {
 
     try {
       const body = new URLSearchParams({ data: buildCapiBody(payload, s.meta_ad_currency), access_token: s.capi_access_token });
-      const res = await fetch(`${GRAPH}/${s.capi_dataset_id}/events`, { method: 'POST', body });
+      const res = await fetch(`${graphUrl()}/${s.capi_dataset_id}/events`, { method: 'POST', body });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.error) throw new Error(json.error?.error_user_msg || json.error?.message || `HTTP ${res.status}`);
       await supabase.from('capi_events').update({ status: 'sent', sent_at: new Date().toISOString(), last_error: null }).in('id', ids);

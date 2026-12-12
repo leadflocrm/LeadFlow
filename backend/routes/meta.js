@@ -2,27 +2,16 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import supabase from '../config/supabaseClient.js';
 import { dec, enc, decryptSettings } from '../services/secrets.js';
+import { metaGraph as graph, oauthDialogUrl } from '../services/metaGraph.js';
 
 import { auth } from '../middleware/auth.js';
 import { adminOnly } from '../middleware/role.js';
 
-export const META_GRAPH = 'https://graph.facebook.com/v21.0';
-const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_metadata', 'leads_retrieval', 'business_management', 'ads_read'];
+// ads_management + pages_manage_ads are what let the app create ads and lead forms.
+export const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_metadata', 'pages_manage_ads', 'leads_retrieval',
+  'business_management', 'ads_read', 'ads_management'];
 
 const safe = (e) => (process.env.NODE_ENV === 'production' && !e.status ? 'An unexpected error occurred.' : e.message);
-
-const graph = async (path, { token, method = 'GET', params = {} } = {}) => {
-  const url = new URL(`${META_GRAPH}${path}`);
-  const init = { method, headers: {} };
-  if (token) init.headers.Authorization = `Bearer ${token}`;
-  if (method === 'GET') Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-  else { init.headers['Content-Type'] = 'application/x-www-form-urlencoded'; init.body = new URLSearchParams(params).toString(); }
-  const res = await fetch(url, init);
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || json.error) throw Object.assign(new Error(json.error?.message || `Meta API error (${res.status})`), { status: 400 });
-  return json;
-};
-export { graph as metaGraph };
 
 const getSettings = async (accountId) => {
   const { data } = await supabase.from('settings').select('*').eq('account_id', accountId).maybeSingle();
@@ -50,12 +39,13 @@ export default function metaRoutes({ triggerWorker }) {
       const sig = crypto.createHmac('sha256', process.env.SESSION_SECRET).update(`${req.user.accountId}.${nonce}`).digest('hex').slice(0, 32);
       const state = `${nonce}.${sig}`;
 
-      const url = new URL('https://www.facebook.com/v21.0/dialog/oauth');
+      const url = new URL(oauthDialogUrl());
       url.searchParams.set('client_id', appId);
       url.searchParams.set('redirect_uri', process.env.META_REDIRECT_URI);
       url.searchParams.set('scope', SCOPES.join(','));
       url.searchParams.set('state', state);
       url.searchParams.set('response_type', 'code');
+      url.searchParams.set('auth_type', 'rerequest'); // ask again for anything declined last time
       res.json({ url: url.toString(), state });
     } catch (e) { res.status(500).json({ message: safe(e) }); }
   });

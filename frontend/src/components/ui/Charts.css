@@ -1,0 +1,33 @@
+.ch-card { min-width: 0; }
+.ch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.ch-head h2 { margin: 0; }
+.ch-total { margin: 4px 0 0; font: 700 1.35rem/1.1 var(--font-display); color: var(--app-heading); font-variant-numeric: tabular-nums; }
+.ch-link { font-size: 13px; font-weight: 600; color: var(--app-accent); text-decoration: none; white-space: nowrap; }
+.ch-link:hover { text-decoration: underline; }
+.ch-tip { background: var(--app-surface); border: 1px solid var(--app-border-strong); border-radius: 8px; padding: 7px 10px; font-size: 12px; box-shadow: var(--sh-md); color: var(--app-text); }
+.ch-tip span { display: block; color: var(--app-muted); margin-bottom: 2px; }
+.ch-tip strong { color: var(--app-heading); }
+.ch-empty { display: grid; place-items: center; color: var(--app-muted); font-size: 13px; text-align: center; }
+.ch-table { overflow: auto; }
+.ch-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ch-table th, .ch-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--app-border); }
+.ch-table th { position: sticky; top: 0; background: var(--app-surface); }
+.ch-table :is(th, td):last-child { text-align: right; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi { position: relative; overflow: hidden; padding-bottom: 44px; min-width: 0; }
+.kpi .v { white-space: nowrap; font-size: clamp(1.25rem, 2vw, 1.6rem); }
+.kpi-delta { font-size: 12px; color: var(--app-muted); margin-top: 4px; }
+.kpi-delta.good { color: var(--app-green); }
+.kpi-delta.bad { color: var(--app-red); }
+.kpi-spark { position: absolute; inset: auto 0 0 0; height: 34px; pointer-events: none; }
+@media (max-width: 640px) { .kpi-row { grid-template-columns: 1fr 1fr; gap: 10px; } }
+
+.rb { margin-bottom: 14px; }
+.rb:last-child { margin-bottom: 0; }
+.rb-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; margin-bottom: 5px; }
+.rb-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-top strong { color: var(--app-heading); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rb-track { height: 8px; border-radius: 4px; background: var(--app-surface2); overflow: hidden; }
+.rb-track > div { height: 100%; border-radius: 0 4px 4px 0; background: var(--app-accent); transition: width .4s var(--ease-out, ease-out); }
+.rb-note { font-size: 12px; color: var(--app-muted); margin-top: 3px; }

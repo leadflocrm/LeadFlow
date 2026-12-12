@@ -98,7 +98,28 @@ const today = () => {
   };
 };
 
+const AD_DAYS = (d) => Array.from({ length: d }, (_, i) => ({ date: day(d - 1 - i), spend: [1800, 2200, 1500, 2600, 2400, 1900, 3100][i % 7], leads: [3, 5, 2, 7, 6, 4, 9][i % 7], clicks: [41, 60, 33, 82, 70, 52, 96][i % 7] }));
+const AD_ROWS = [
+  { id: '1', name: 'Diwali Offer — 2 & 3 BHK', objective: 'OUTCOME_LEADS', status: 'ACTIVE', state: 'live', stateNote: null, dailyBudget: 1500, budgetEditable: true, spend: 42000, leads: 96, cpl: 437.5, clicks: 1180, ctr: 2.4 },
+  { id: '2', name: 'Villa Launch — Pune', objective: 'OUTCOME_LEADS', status: 'ACTIVE', state: 'review', stateNote: null, dailyBudget: 800, budgetEditable: true, spend: 0, leads: 0, cpl: null, clicks: 0, ctr: null },
+  { id: '3', name: 'Website — Price List', objective: 'OUTCOME_TRAFFIC', status: 'PAUSED', state: 'paused', stateNote: null, dailyBudget: 500, budgetEditable: false, spend: 9800, leads: 22, cpl: 445, clicks: 640, ctr: 1.9 },
+  { id: '4', name: 'Festive Creative B', objective: 'OUTCOME_LEADS', status: 'ACTIVE', state: 'rejected', stateNote: 'The image makes a claim that Meta’s policies don’t allow.', dailyBudget: 600, budgetEditable: true, spend: 0, leads: 0, cpl: null, clicks: 0, ctr: null },
+];
+const AD_SETUP = () => {
+  const fresh = new URLSearchParams(location.search).has('setup'); // ?setup=1 shows the checklist
+  return { appConfigured: true, connected: true, expired: false, missingPermissions: fresh ? ['ads_management', 'pages_manage_ads'] : [], page: { id: 'pg1', name: 'Acme Realty Pune' },
+    adAccount: fresh ? null : { id: 'act_1', name: 'Acme Realty Ads', currency: 'INR', active: true, minDailyBudget: 90 }, error: null, ready: !fresh };
+};
+
 const ROUTES = [
+  [/\/api\/meta\/ads\/setup$/, AD_SETUP],
+  [/\/api\/meta\/ads\/forms$/, () => [{ id: '11', name: 'Diwali Offer Form', importing: true }, { id: '12', name: 'Villa Enquiry', importing: false }]],
+  [/\/api\/meta\/ads\/search$/, (_b, q) => (q.get('kind') === 'interests'
+    ? [{ id: '601', name: 'Real estate', size: 210000000 }, { id: '602', name: 'Interior design', size: 98000000 }]
+    : [{ key: '1', name: 'Pune', type: 'city', region: 'Maharashtra', country: 'IN', countryName: 'India' }, { key: '2', name: 'Maharashtra', type: 'region', country: 'IN', countryName: 'India' }])],
+  [/\/api\/meta\/ads\/overview$/, (_b, q) => ({ currency: 'INR', days: 30, daily: AD_DAYS(Number(q.get('days')) || 30), campaigns: AD_ROWS,
+    totals: { spend: 51800, leads: 118, cpl: 438.98, reach: 64200, impressions: 91000, clicks: 1820 }, previous: { spend: 44100, leads: 91, cpl: 484.6, reach: 58800, impressions: 80000, clicks: 1610 },
+    platforms: [{ platform: 'instagram', spend: 29400, leads: 71, cpl: 414 }, { platform: 'facebook', spend: 20100, leads: 45, cpl: 446.7 }, { platform: 'audience_network', spend: 2300, leads: 2, cpl: 1150 }] })],
   [/\/api\/today$/, () => today()],
   [/\/api\/leads\/[^/]+\/(activities)$/, () => [
     { id: 'a1', type: 'created', metadata: { source: 'Meta Ads' }, created_at: ago(300) },
@@ -180,7 +201,7 @@ const ROUTES = [
 ];
 
 export async function previewFetch(url, opts = {}) {
-  const path = String(url).replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  const [path, query] = String(url).replace(/^https?:\/\/[^/]+/, '').split('?');
   const method = (opts.method || 'GET').toUpperCase();
   const body = (() => { try { return typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body; } catch { return null; } })();
   await new Promise(r => setTimeout(r, 120)); // feel real network latency in the UI
@@ -188,11 +209,13 @@ export async function previewFetch(url, opts = {}) {
   let data;
   if (method === 'GET' || /\/(quote|enroll|estimate)$/.test(path)) {
     const hit = ROUTES.find(([re]) => re.test(path));
-    data = hit ? hit[1](body) : [];
+    data = hit ? hit[1](body, new URLSearchParams(query)) : [];
     if (/\/enroll$/.test(path)) data = { leads: 42, withPhone: 40, withEmail: 31, whatsapp: { perStep: [{ step: 'welcome_offer', total: 0.48 }], total: 0.48, currency: 'USD' }, message: 'Added 42 leads.' };
     if (/\/estimate$/.test(path)) data = { category: 'marketing', messages: 96, invalidPhones: 2, lines: [], total: 1.15, currency: 'USD' };
   } else {
     data = { message: 'Saved (preview mode — nothing was sent).', ok: true };
+    if (/\/meta\/ads\/image$/.test(path)) data = { hash: 'a'.repeat(32) };
+    if (/\/meta\/ads\/forms$/.test(path)) data = { id: '13', name: body?.name || 'New form' };
   }
   return {
     ok: true, status: 200, data,

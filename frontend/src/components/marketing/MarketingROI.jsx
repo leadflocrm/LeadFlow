@@ -265,7 +265,7 @@ const MarketingROI = () => {
 
       {notice && <p role="status" className="roi-notice">{notice}</p>}
       {noSpend && (
-        <p className="roi-notice">No ad spend recorded for this period, so cost metrics are blank. Connect your Meta ad account in <a href="/app/settings/meta-ads">Settings → Meta Ads</a>, or click <strong>Add spend</strong>.</p>
+        <p className="roi-notice">No ad spend recorded for this period, so cost metrics are blank. Connect your Meta ad account in <a href="/app/settings/meta-ads">Settings → Meta Connection</a>, or click <strong>Add spend</strong>.</p>
       )}
       {data.truncated && <p className="roi-notice">Showing the first 50,000 leads. Pick a shorter range for exact totals.</p>}
 

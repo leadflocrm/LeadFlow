@@ -1,11 +1,12 @@
 import supabase from '../config/supabaseClient.js';
 import { dec } from './secrets.js';
+import { graphUrl } from './metaGraph.js';
 
 // WhatsApp Business Cloud API (Meta). Each tenant brings its own WABA credentials:
 //   settings.whatsapp_api_key          -> permanent System User access token
 //   settings.whatsapp_phone_number_id  -> sender phone number id
 //   settings.whatsapp_waba_id          -> WhatsApp Business Account id (for templates)
-const GRAPH = 'https://graph.facebook.com/v21.0';
+const GRAPH = graphUrl();
 
 export const getWhatsAppConfig = async (accountId) => {
   const { data } = await supabase
