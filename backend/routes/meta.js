@@ -42,7 +42,9 @@ export default function metaRoutes({ triggerWorker }) {
       const url = new URL(oauthDialogUrl());
       url.searchParams.set('client_id', appId);
       url.searchParams.set('redirect_uri', process.env.META_REDIRECT_URI);
-      url.searchParams.set('scope', SCOPES.join(','));
+      // Apps using "Facebook Login for Business" may require a configuration ID instead of a scope list.
+      if (process.env.META_LOGIN_CONFIG_ID) url.searchParams.set('config_id', process.env.META_LOGIN_CONFIG_ID);
+      else url.searchParams.set('scope', SCOPES.join(','));
       url.searchParams.set('state', state);
       url.searchParams.set('response_type', 'code');
       url.searchParams.set('auth_type', 'rerequest'); // ask again for anything declined last time
