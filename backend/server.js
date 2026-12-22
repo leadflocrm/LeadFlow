@@ -99,10 +99,17 @@ app.use(captureRoutes({ ingestLead }));
 app.use(trackingRoutes());
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
-const ALLOWED_ORIGINS = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map(o => o.trim());
+// Comma-separated. An entry may use * for one part of a host name, e.g.
+// https://lead-flow-*-myteam.vercel.app to accept every Vercel preview deployment.
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  .split(',').map(o => o.trim().replace(/\/+$/, '')).filter(Boolean);
+const ORIGIN_PATTERNS = ALLOWED_ORIGINS.filter(o => o.includes('*')).map(o =>
+  new RegExp('^' + o.split('*').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[a-z0-9-]+') + '$', 'i'));
+const originAllowed = (origin) =>
+  ALLOWED_ORIGINS.includes(origin) || ORIGIN_PATTERNS.some(re => re.test(origin));
 app.use(cors({
   origin: (origin, cb) => {
-    if (!origin || ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+    if (!origin || originAllowed(origin)) return cb(null, true);
     cb(new Error('Not allowed by CORS'));
   },
   credentials: true,
