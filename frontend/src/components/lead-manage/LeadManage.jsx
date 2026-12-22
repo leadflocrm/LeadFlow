@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AlertTriangle, Flame, Send, ArrowRight, Upload, X, FileText } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import LeadDetailPanel from './LeadDetailPanel';
@@ -47,9 +48,9 @@ const ScoreRing = ({ score = 0, size = 36 }) => {
 const NBABadge = ({ lead }) => {
   const score = lead.score || 0;
   const isOverdue = lead.followUpStatus === 'overdue';
-  if (isOverdue) return <span className="lm-nba overdue">⚠ Follow up now</span>;
-  if (score >= 70 && lead.status === 'Contacted') return <span className="lm-nba hot">🔥 Ready to close</span>;
-  if (lead.status === 'New') return <span className="lm-nba new">📱 Send intro</span>;
+  if (isOverdue) return <span className="lm-nba overdue"><AlertTriangle size={12} /> Follow up now</span>;
+  if (score >= 70 && lead.status === 'Contacted') return <span className="lm-nba hot"><Flame size={12} /> Ready to close</span>;
+  if (lead.status === 'New') return <span className="lm-nba new"><Send size={12} /> Send intro</span>;
   return null;
 };
 
@@ -171,7 +172,7 @@ const TableRow = ({ lead, idx, availableUsers, isAdmin, onOpen, onUpdate, isSele
       </td>
       <td>
         {isOverdue
-          ? <span className="lm-overdue-tag">⚠ Overdue</span>
+          ? <span className="lm-overdue-tag"><AlertTriangle size={12} /> Overdue</span>
           : <span className="lm-followup-date">{lead.nextFollowUpAt ? new Date(lead.nextFollowUpAt).toLocaleDateString() : '—'}</span>
         }
       </td>
@@ -208,7 +209,7 @@ const TableRow = ({ lead, idx, availableUsers, isAdmin, onOpen, onUpdate, isSele
       </td>
       <td>
         <button className="lm-view-btn" onClick={e => { e.stopPropagation(); onOpen(lead); }}>
-          View →
+          View <ArrowRight size={13} />
         </button>
       </td>
     </tr>
@@ -463,7 +464,7 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
         <div className="lm-actions-right">
           {syncing && <span className="lm-syncing">Syncing…</span>}
           {campaignId && isAdmin && onAddExisting && <button className="lm-btn-secondary" onClick={onAddExisting}>+ Add existing leads</button>}
-          {isAdmin && <button className="lm-btn-secondary" onClick={() => setShowImportModal(true)}>↑ Import CSV</button>}
+          {isAdmin && <button className="lm-btn-secondary" onClick={() => setShowImportModal(true)}><Upload size={15} /> Import CSV</button>}
           <button className="lm-btn-primary" onClick={() => setShowAddModal(true)}>+ Add Lead</button>
         </div>
       </div>
@@ -597,7 +598,7 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
           <div className="lm-modal" onClick={e => e.stopPropagation()}>
             <div className="lm-modal-header">
               <h2>New Lead</h2>
-              <button className="lm-modal-close" onClick={() => setShowAddModal(false)}>✕</button>
+              <button className="lm-modal-close" onClick={() => setShowAddModal(false)} aria-label="Close"><X size={18} /></button>
             </div>
             <form onSubmit={handleAddLead} className="lm-modal-form">
               <div className="lm-form-row">
@@ -664,7 +665,7 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
           <div className="lm-modal" onClick={e => e.stopPropagation()}>
             <div className="lm-modal-header">
               <h2>Import Leads (CSV)</h2>
-              <button className="lm-modal-close" onClick={closeImport} aria-label="Close">✕</button>
+              <button className="lm-modal-close" onClick={closeImport} aria-label="Close"><X size={18} /></button>
             </div>
             <div className="lm-modal-body">
               <p className="lm-import-hint">Upload a CSV file or paste its contents. The first row must be headers: <code>name, email, phone, company, source, status, value</code></p>
@@ -676,7 +677,7 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
               >
                 <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden
                   onChange={e => { loadCsvFile(e.target.files?.[0]); e.target.value = ''; }} />
-                <strong>{csvFile ? `📄 ${csvFile}` : 'Choose a CSV file'}</strong>
+                <strong>{csvFile ? <><FileText size={15} style={{ verticalAlign: -2, marginRight: 6 }} />{csvFile}</> : 'Choose a CSV file'}</strong>
                 <span>{csvFile ? 'Click to pick a different file' : 'or drag it here · Excel: Save As → CSV first · max 5 MB'}</span>
               </label>
               <div className="lm-import-or">or paste</div>

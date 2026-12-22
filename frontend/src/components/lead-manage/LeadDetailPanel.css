@@ -241,3 +241,6 @@
   .detail-panel { width: 100vw; }
   .panel-header { padding: 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
 }
+
+/* Timeline icons follow the accent */
+.timeline-icon { background: var(--app-accent2); color: var(--app-accent); border: 1px solid color-mix(in srgb, var(--app-accent) 25%, transparent); }

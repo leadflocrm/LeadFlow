@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../supabaseClient';
+import { MessagesSquare, Search, X, Building2, Lock, CheckCheck, AlertTriangle, Sparkles, SendHorizontal, Smartphone, Zap } from 'lucide-react';
+import { useMoney } from '../../utils/money';
 import './Chat.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -18,6 +20,7 @@ const STATUS_COLORS = {
 const messagesStore = {};
 
 const Chat = () => {
+  const money = useMoney();
   const { user, authFetch, isAdmin } = useAuth();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -147,8 +150,8 @@ const Chat = () => {
         });
         const d = await r.json();
         setMessages(prev => [...prev, r.ok
-          ? { id: `ack-${Date.now()}`, from: 'system', text: '✅ Sent via WhatsApp', time: new Date() }
-          : { id: `err-${Date.now()}`, from: 'system', text: `❌ ${d.message || 'Failed to send'}`, time: new Date() }]);
+          ? { id: `ack-${Date.now()}`, from: 'system', text: 'Sent via WhatsApp', time: new Date() }
+          : { id: `err-${Date.now()}`, from: 'system', text: `Not sent: ${d.message || 'failed to send'}`, time: new Date() }]);
       } else {
         await authFetch(`${API}/api/messages`, {
           method: 'POST',
@@ -156,7 +159,7 @@ const Chat = () => {
         });
       }
     } catch {
-      setMessages(prev => [...prev, { id: `err-${Date.now()}`, from: 'system', text: '❌ Failed to send', time: new Date() }]);
+      setMessages(prev => [...prev, { id: `err-${Date.now()}`, from: 'system', text: 'Not sent: failed to send', time: new Date() }]);
     } finally {
       setSending(false);
     }
@@ -230,7 +233,7 @@ const Chat = () => {
         {/* Sidebar Header */}
         <div className="wa-sidebar-header">
           <div className="wa-sidebar-title">
-            <span>💬</span>
+            <MessagesSquare size={18} className="wa-title-icon" />
             <h2>Chats</h2>
             <span className="wa-lead-count" title={`${filteredLeads.length} of ${leads.length}`}>{filteredLeads.length}</span>
           </div>
@@ -266,7 +269,7 @@ const Chat = () => {
 
         {/* Search */}
         <div className="wa-search-row">
-          <span className="wa-search-icon">🔍</span>
+          <Search size={15} className="wa-search-icon" />
           <input
             className="wa-search"
             placeholder="Search leads…"
@@ -274,8 +277,8 @@ const Chat = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
           {search && (
-            <button className="wa-search-clear" onClick={() => setSearch('')}>
-              ✕
+            <button className="wa-search-clear" onClick={() => setSearch('')} aria-label="Clear search">
+              <X size={14} />
             </button>
           )}
         </div>
@@ -323,7 +326,7 @@ const Chat = () => {
                     <div className="wa-lead-item-meta">
                       <span className="wa-lead-source">{lead.source}</span>
                       {lead.companyName && (
-                        <span className="wa-lead-company">🏢 {lead.companyName}</span>
+                        <span className="wa-lead-company"><Building2 size={11} /> {lead.companyName}</span>
                       )}
                     </div>
                   </div>
@@ -370,7 +373,7 @@ const Chat = () => {
                 </span>
                 {selectedLead.dealValue > 0 && (
                   <span className="wa-deal-badge">
-                    💰 ${selectedLead.dealValue.toLocaleString()}
+                    {money(selectedLead.dealValue)}
                   </span>
                 )}
                 <span className="wa-source-badge">{selectedLead.source}</span>
@@ -380,7 +383,7 @@ const Chat = () => {
             {/* Messages */}
             <div className="wa-messages">
               {/* WhatsApp watermark */}
-              <div className="wa-watermark">🔒 Messages are end-to-end encrypted via WhatsApp API</div>
+              <div className="wa-watermark"><Lock size={12} /> Messages are end-to-end encrypted via WhatsApp API</div>
 
               {messages.map((m, i) => {
                 const prevMsg = messages[i - 1];
@@ -401,7 +404,7 @@ const Chat = () => {
                         <div className="wa-msg-bubble">
                           <p className="wa-msg-text">{m.text}</p>
                           <span className="wa-msg-time">
-                            {fmtTime(m.time)} {m.from === 'me' ? '✓✓' : ''}
+                            {fmtTime(m.time)} {m.from === 'me' && <CheckCheck size={14} className="wa-ticks" />}
                           </span>
                         </div>
                       )}
@@ -415,14 +418,14 @@ const Chat = () => {
             {/* WhatsApp disabled notice */}
             {!waEnabled && (
               <div className="wa-service-warn">
-                ⚠️ WhatsApp service is disabled. Go to Admin Settings to enable it.
+                <AlertTriangle size={15} /> WhatsApp service is disabled. Go to Settings → WhatsApp to enable it.
               </div>
             )}
 
             {/* AI Suggestion Banner */}
             {aiSuggestion && (
               <div className="wa-ai-suggestion">
-                <span className="wa-ai-badge">✨ AI Suggestion</span>
+                <span className="wa-ai-badge"><Sparkles size={12} /> AI suggestion</span>
                 <p className="wa-ai-text">{aiSuggestion}</p>
                 <div className="wa-ai-actions">
                   <button className="wa-ai-use-btn" onClick={() => { setInput(aiSuggestion); setAiSuggestion(''); }}>Use</button>
@@ -434,7 +437,6 @@ const Chat = () => {
             {/* Input Row */}
             <div className="wa-input-row">
               <div className="wa-input-wrap">
-                <span className="wa-emoji-btn" title="Emoji">😊</span>
                 <textarea
                   ref={inputRef}
                   className="wa-textarea"
@@ -445,7 +447,6 @@ const Chat = () => {
                   onKeyDown={handleKeyDown}
                   disabled={sending}
                 />
-                <span className="wa-attach-btn" title="Attach">📎</span>
               </div>
               <button
                 className="wa-suggest-btn"
@@ -453,27 +454,28 @@ const Chat = () => {
                 disabled={!selectedLead || suggesting}
                 title="Get AI reply suggestion"
               >
-                {suggesting ? <span className="wa-spin" /> : '✨'}
+                {suggesting ? <span className="wa-spin" /> : <Sparkles size={18} />}
               </button>
               <button
                 className={`wa-send-btn ${(!input.trim() || sending) ? 'dim' : ''}`}
                 onClick={sendMessage}
                 disabled={!input.trim() || sending}
+                aria-label="Send message"
               >
-                {sending ? <span className="wa-spin" /> : '➤'}
+                {sending ? <span className="wa-spin" /> : <SendHorizontal size={18} />}
               </button>
             </div>
           </>
         ) : (
           /* Empty State */
           <div className="wa-empty-state">
-            <div className="wa-empty-icon">💬</div>
+            <div className="wa-empty-icon"><MessagesSquare size={28} /></div>
             <h3>Team inbox</h3>
             <p>Select a lead from the left panel to start a conversation via WhatsApp.</p>
             <div className="wa-empty-chips">
-              <span>📱 WhatsApp API</span>
-              <span>🔒 Encrypted</span>
-              <span>⚡ Real-time</span>
+              <span><Smartphone size={13} /> WhatsApp API</span>
+              <span><Lock size={13} /> Encrypted</span>
+              <span><Zap size={13} /> Real-time</span>
             </div>
           </div>
         )}

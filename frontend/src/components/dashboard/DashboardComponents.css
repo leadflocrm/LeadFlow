@@ -298,3 +298,6 @@
 }
 .dc-trend.up   { color: var(--dash-green); }
 .dc-trend.down { color: var(--dash-red); }
+.dc-status-dot { display: inline-flex; align-items: center; gap: 6px; }
+.dc-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.dc-trend { display: inline-flex; align-items: center; gap: 3px; }

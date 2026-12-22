@@ -1,4 +1,5 @@
 import React from 'react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import './DashboardComponents.css';
 import { useMoney } from '../../utils/money';
@@ -65,7 +66,7 @@ export const LeadListPanel = ({ leads = [] }) => {
             </div>
             <span className="dc-source-chip">{l.source || '—'}</span>
             <span className="dc-status-dot" style={{ color: stColor }}>
-              ● {l.status}
+              <span className="dc-dot" /> {l.status}
             </span>
             <span className="dc-deal-val">
               {money(l.deal_value || 0)}
@@ -106,7 +107,7 @@ export const TeamPerformance = () => {
             />
           </div>
           <p className={`dc-trend ${m.trend}`}>
-            {m.trend === 'up' ? '↑' : '↓'} {m.closed}
+            {m.trend === 'up' ? <TrendingUp size={12} /> : <TrendingDown size={12} />} {m.closed}
           </p>
         </div>
       ))}

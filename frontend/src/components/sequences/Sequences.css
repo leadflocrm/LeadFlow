@@ -41,3 +41,5 @@
 .sq-head-actions .eg-btn { padding: 6px; }
 .sq-item .eg-actions { margin-top: auto; }
 .sq-item .eg-actions .eg-btn { flex: 1; justify-content: center; }
+.sq-status { display: inline-flex; align-items: center; gap: 6px; }
+.sq-live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }

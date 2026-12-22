@@ -444,3 +444,4 @@
   .footer-content { flex-direction: column; gap: 3rem; }
   .footer-links { gap: 3rem; flex-wrap: wrap; }
 }
+.feature-icon { color: #a78bfa; font-size: 0; }

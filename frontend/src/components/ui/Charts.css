@@ -31,3 +31,4 @@
 .rb-track { height: 8px; border-radius: 4px; background: var(--app-surface2); overflow: hidden; }
 .rb-track > div { height: 100%; border-radius: 0 4px 4px 0; background: var(--app-accent); transition: width .4s var(--ease-out, ease-out); }
 .rb-note { font-size: 12px; color: var(--app-muted); margin-top: 3px; }
+.kpi-delta { display: flex; align-items: center; gap: 4px; }

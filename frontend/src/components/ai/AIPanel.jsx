@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { Sparkles, AlertCircle, ArrowRight, BarChart3, Target, MessagesSquare } from 'lucide-react';
 import './AIPanel.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -32,7 +33,7 @@ export const AIMessageGenerator = ({ channel = 'WhatsApp', onSelect }) => {
   return (
     <div className="ai-panel">
       <div className="ai-panel-header">
-        <div className="ai-badge">✨ AI</div>
+        <div className="ai-badge"><Sparkles size={12} /> AI</div>
         <h3 className="ai-panel-title">Generate with AI</h3>
       </div>
 
@@ -60,12 +61,12 @@ export const AIMessageGenerator = ({ channel = 'WhatsApp', onSelect }) => {
           {generating ? (
             <><span className="ai-spinner" />Generating…</>
           ) : (
-            <>✨ Generate 3 Variants</>
+            <><Sparkles size={14} /> Generate 3 variants</>
           )}
         </button>
       </div>
 
-      {error && <p className="ai-error">⚠ {error}</p>}
+      {error && <p className="ai-error"><AlertCircle size={14} /> {error}</p>}
 
       {isFallback && (
         <p className="ai-fallback-note">
@@ -79,7 +80,7 @@ export const AIMessageGenerator = ({ channel = 'WhatsApp', onSelect }) => {
             <div key={i} className="ai-variant-card">
               <div className="ai-variant-top">
                 <span className="ai-variant-label">{v.label}</span>
-                <button className="ai-use-btn" onClick={() => onSelect(v.body)}>Use →</button>
+                <button className="ai-use-btn" onClick={() => onSelect(v.body)}>Use <ArrowRight size={13} /></button>
               </div>
               <p className="ai-variant-body">{v.body}</p>
             </div>
@@ -113,13 +114,13 @@ export const LeadScorePanel = ({ lead }) => {
   return (
     <div className="ai-panel">
       <div className="ai-panel-header">
-        <div className="ai-badge score">📊 Score</div>
+        <div className="ai-badge score"><BarChart3 size={12} /> Score</div>
         <h3 className="ai-panel-title">Lead Score Breakdown</h3>
       </div>
 
       {!result ? (
         <button className="ai-generate-btn" onClick={scoreNow} disabled={scoring}>
-          {scoring ? <><span className="ai-spinner" />Analyzing…</> : '📊 Analyze Score'}
+          {scoring ? <><span className="ai-spinner" />Analyzing…</> : <><BarChart3 size={14} /> Analyze score</>}
         </button>
       ) : (
         <div className="ai-score-result">
@@ -180,12 +181,12 @@ export const NextBestAction = ({ lead }) => {
   return (
     <div className="ai-panel nba-panel">
       <div className="ai-panel-header">
-        <div className="ai-badge nba">🎯 NBA</div>
+        <div className="ai-badge nba"><Target size={12} /> Next step</div>
         <h3 className="ai-panel-title">Next Best Action</h3>
       </div>
       {!action ? (
         <button className="ai-generate-btn" onClick={fetchNBA} disabled={loading}>
-          {loading ? <><span className="ai-spinner" />Thinking…</> : '🎯 Get Recommendation'}
+          {loading ? <><span className="ai-spinner" />Thinking…</> : <><Target size={14} /> Get recommendation</>}
         </button>
       ) : (
         <div className="nba-result">
@@ -228,12 +229,12 @@ export const ConversationSummary = ({ messages = [], leadName }) => {
   return (
     <div className="ai-panel">
       <div className="ai-panel-header">
-        <div className="ai-badge conv">💬 Summary</div>
+        <div className="ai-badge conv"><MessagesSquare size={12} /> Summary</div>
         <h3 className="ai-panel-title">Conversation AI</h3>
       </div>
       {!summary ? (
         <button className="ai-generate-btn" onClick={summarize} disabled={loading || !messages.length}>
-          {loading ? <><span className="ai-spinner" />Summarizing…</> : messages.length ? '✨ Summarize Conversation' : 'No messages yet'}
+          {loading ? <><span className="ai-spinner" />Summarizing…</> : messages.length ? <><Sparkles size={14} /> Summarize conversation</> : 'No messages yet'}
         </button>
       ) : (
         <div className="ai-summary-result">

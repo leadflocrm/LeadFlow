@@ -108,7 +108,7 @@ export const TaskForm = ({ lead, team, onCreated, onCancel }) => {
       </label>
       <div className="eg-chips" role="group" aria-label="Task type">
         {TASK_TYPES.map(t => (
-          <button key={t.id} type="button" className={`eg-chip ${type === t.id ? 'on' : ''}`} onClick={() => setType(t.id)}>{t.label}</button>
+          <button key={t.id} type="button" className={`eg-chip ${type === t.id ? 'on' : ''}`} onClick={() => setType(t.id)}><t.icon size={14} /> {t.label}</button>
         ))}
       </div>
       <div className="eg-form-row">
@@ -152,7 +152,7 @@ export const TaskList = ({ tasks, now, onChanged, showLead = true }) => {
       <div key={t.id} className="eg-task">
         <input type="checkbox" checked={!!t.done_at} onChange={() => patch(t, { done: !t.done_at })} aria-label={`Complete ${t.title}`} />
         <div className="eg-task-body">
-          <div className="eg-task-title">{taskIcon(t.type)} {t.title}</div>
+          <div className="eg-task-title">{(() => { const I = taskIcon(t.type); return <I size={15} className="eg-ico" />; })()} {t.title}</div>
           <div className={`eg-task-meta ${late && !t.done_at ? 'late' : ''}`}>
             {fmtDue(t.due_at)}{late && !t.done_at ? ' · overdue' : ''}
             {showLead && t.leads ? ` · ${t.leads.name}` : ''}

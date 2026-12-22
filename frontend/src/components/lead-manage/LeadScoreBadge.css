@@ -118,3 +118,4 @@
   min-width: 18px;
   text-align: center;
 }
+.priority-pill { display: inline-flex; align-items: center; gap: 4px; border-color: color-mix(in srgb, currentColor 35%, transparent); }

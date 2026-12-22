@@ -1332,3 +1332,9 @@
   background: var(--app-heading);
   transform: translateY(-1px);
 }
+
+/* Inline status notes with icons (Privacy & Security) */
+.ps-note { display: flex; align-items: flex-start; gap: 8px; }
+.ps-note svg { flex-shrink: 0; margin-top: 2px; }
+.ps-note.ok svg { color: var(--app-green); }
+.ps-note.warn { color: var(--app-amber); }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ShieldCheck, Eye, FileText, History, Lock } from 'lucide-react';
+import { ShieldCheck, Eye, FileText, History, Lock, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { API } from '../engage/utils';
 import '../engage/engage.css';
@@ -80,10 +80,10 @@ const PrivacySettings = () => {
           <h2><Lock size={16} /> Stored credentials</h2>
           {enc.enabled ? (
             enc.plaintextFields === 0
-              ? <p>✅ Your WhatsApp, Meta and email passwords/tokens are encrypted at rest (AES-256).</p>
-              : <p>⏳ {enc.plaintextFields} credential(s) will be encrypted automatically on the next server restart.</p>
+              ? <p className="ps-note ok"><CheckCircle2 size={15} /> Your WhatsApp, Meta and email passwords/tokens are encrypted at rest (AES-256).</p>
+              : <p className="ps-note"><Clock size={15} /> {enc.plaintextFields} credential(s) will be encrypted automatically on the next server restart.</p>
           ) : (
-            <p style={{ color: 'var(--app-amber)' }}>⚠ Encryption key not configured on the server. Ask your administrator to set <code>ENCRYPTION_KEY</code>.</p>
+            <p className="ps-note warn"><AlertTriangle size={15} /> Encryption key not configured on the server. Ask your administrator to set <code>ENCRYPTION_KEY</code>.</p>
           )}
           <p className="eg-task-meta">Passwords and tokens are never shown again after saving, and never appear in the audit log.</p>
         </section>

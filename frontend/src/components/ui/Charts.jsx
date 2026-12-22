@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { BarChart3, Table2 } from 'lucide-react';
+import { BarChart3, Table2, TrendingUp, TrendingDown } from 'lucide-react';
 import { useReducedMotion } from '../../utils/motion';
 import './Charts.css';
 
@@ -73,7 +73,7 @@ export const Kpi = ({ label, value, now, before, better = 'up', spark, sparkKey 
       <div className="k">{label}</div>
       <div className="v">{value}</div>
       <div className={`kpi-delta ${tone}`}>
-        {change == null ? 'No earlier data' : change === 0 ? 'Same as before' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}% vs previous`}
+        {change == null ? 'No earlier data' : change === 0 ? 'Same as before' : <>{change > 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />} {Math.abs(change)}% vs previous</>}
       </div>
       {spark?.some(d => d[sparkKey]) && (
         <div className="kpi-spark" aria-hidden="true">

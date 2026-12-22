@@ -34,3 +34,4 @@
 .roi-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 900px) { .roi-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .roi-kpis .eg-stat .v { font-size: clamp(1.15rem, 2vw, 1.6rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roi-badge { display: inline-flex; align-items: center; gap: 4px; }

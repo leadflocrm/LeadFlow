@@ -230,3 +230,31 @@
 /* ── Scrollbar ──────────────────────────────── */
 .analytics-page::-webkit-scrollbar { width: 4px; }
 .analytics-page::-webkit-scrollbar-thumb { background: var(--app-border); border-radius: 2px; }
+.kpi-trend { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ══ v2 layout (matches Dashboard) ══════════════════════════════════════ */
+.analytics-v2 { display: flex; flex-direction: column; gap: 18px; }
+.analytics-v2 .eg-head { margin-bottom: 0; }
+.an-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.an-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+.an-chart { height: 280px; }
+.an-table-wrap { overflow-x: auto; }
+.an-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.an-table th { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--app-border); }
+.an-table td { padding: 12px; border-bottom: 1px solid var(--app-border); color: var(--app-text); }
+.an-table tr:last-child td { border-bottom: 0; }
+.an-table .num { text-align: right; font-variant-numeric: tabular-nums; width: 160px; }
+.an-agent { display: inline-flex; align-items: center; gap: 10px; color: var(--app-heading); font-weight: 600; }
+.an-avatar {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; color: var(--app-accent); background: var(--app-accent2);
+}
+.an-share { display: flex; align-items: center; gap: 12px; }
+.an-share-track { flex: 1; height: 6px; border-radius: 999px; background: rgba(var(--ink), .07); overflow: hidden; }
+.an-share-track > div { height: 100%; border-radius: 999px; background: var(--app-accent); }
+.an-share span { width: 40px; text-align: right; font-size: 13px; color: var(--app-muted); font-variant-numeric: tabular-nums; }
+.an-empty { text-align: center; color: var(--app-muted); padding: 28px !important; }
+@media (max-width: 1024px) { .an-grid { grid-template-columns: 1fr; } }
+@media (max-width: 768px) { .an-kpis { grid-template-columns: 1fr; } }
+.analytics-v2 .kpi-row { margin-bottom: 0; }
+.an-grid > .eg-card:first-child { display: flex; flex-direction: column; } .an-grid > .eg-card:first-child .an-chart { flex: 1; min-height: 280px; }

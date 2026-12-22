@@ -114,7 +114,7 @@ const MetaAdsSettings = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <strong>{st.pageName}</strong>
-              <span style={{ marginLeft: 8, color: 'var(--app-green)' }}>● Receiving leads</span>
+              <span className="meta-live"><span className="meta-live-dot" /> Receiving leads</span>
             </div>
             <button className="meta-guide-btn" onClick={syncForms} disabled={busy}><RefreshCw size={14} /> Refresh forms</button>
           </div>

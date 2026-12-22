@@ -398,7 +398,7 @@ const Sequences = () => {
             <article key={s.id} className="eg-card sq-item">
               <div className="sq-item-head">
                 <h2 style={{ margin: 0 }}>{s.name}</h2>
-                <span className={`sq-status ${s.is_active ? 'on' : ''}`}>{s.is_active ? '● Live' : '❚❚ Paused'}</span>
+                <span className={`sq-status ${s.is_active ? 'on' : ''}`}>{s.is_active ? <><span className="sq-live-dot" /> Live</> : <><Pause size={12} /> Paused</>}</span>
                 <span className="sq-head-actions">
                   <button className="eg-btn ghost" onClick={() => setEditing(s)} aria-label={`Edit ${s.name}`} title="Edit"><Pencil size={14} /></button>
                   <button className="eg-btn ghost" onClick={() => del(s)} aria-label={`Delete ${s.name}`} title="Delete"><Trash2 size={14} /></button>

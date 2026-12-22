@@ -5,7 +5,7 @@ import LeadTasks from '../engage/LeadTasks';
 import LeadSequences from '../sequences/LeadSequences';
 import LeadPrivacy from './LeadPrivacy';
 import LeadCalls from './LeadCalls';
-import { CheckCircle2, Mail, MessageCircle } from 'lucide-react';
+import { CheckCircle2, Mail, MessageCircle, Sparkles, UserCheck, Send, Target, TrendingUp, MessagesSquare, MapPin } from 'lucide-react';
 import CallButton from '../engage/CallButton';
 import { ContactedDialog } from '../engage/shared';
 import './LeadDetailPanel.css';
@@ -14,8 +14,9 @@ const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
 const LeadTimeline = ({ activities }) => {
   const getIcon = (type) => {
-    const icons = { created: '✨', assigned: '👤', message_sent: '✉️', stage_changed: '🎯', scored: '📈', replied: '💬' };
-    return icons[type] || '📍';
+    const icons = { created: Sparkles, assigned: UserCheck, message_sent: Send, stage_changed: Target, scored: TrendingUp, replied: MessagesSquare };
+    const Icon = icons[type] || MapPin;
+    return <Icon size={14} />;
   };
   return (
     <div className="timeline">
@@ -165,7 +166,7 @@ const LeadDetailPanel = ({ lead, onClose, onLeadUpdated }) => {
             Privacy
           </button>
           <button className={`tab-btn ${activeTab === 'ai' ? 'active' : ''}`} onClick={() => setActiveTab('ai')}>
-            ✨ AI Insights
+            <Sparkles size={14} style={{ verticalAlign: -2, marginRight: 5 }} />AI Insights
           </button>
         </div>
 

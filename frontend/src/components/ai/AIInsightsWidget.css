@@ -113,3 +113,7 @@
 }
 .aiw-refresh-btn:hover:not(:disabled) { color: var(--app-text); border-color: var(--app-border); }
 .aiw-refresh-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Line icons */
+.aiw-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--app-accent); background: var(--app-accent2); font-size: 0; }
+.aiw-refresh-btn { display: inline-flex; align-items: center; gap: 6px; }

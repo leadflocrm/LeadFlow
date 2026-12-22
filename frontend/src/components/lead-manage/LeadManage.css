@@ -786,3 +786,9 @@
   .lm-view-switch { display: none; }
 }
 @media (max-width: 768px) { .lm-filters select:first-child { display: none; } }
+
+/* ── Icon alignment in tags and buttons ── */
+.lm-nba, .lm-overdue-tag { display: inline-flex; align-items: center; gap: 4px; }
+.lm-nba { border-radius: 6px; }
+.lm-btn-secondary, .lm-view-btn { display: inline-flex; align-items: center; gap: 6px; }
+.lm-modal-close { display: grid; place-items: center; }

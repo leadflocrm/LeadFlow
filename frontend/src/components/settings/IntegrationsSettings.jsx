@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { PhoneCall, Store, Copy, Check } from 'lucide-react';
+import { PhoneCall, Store, Copy, Check, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { API } from '../engage/utils';
 import '../engage/engage.css';
@@ -111,7 +111,7 @@ const IntegrationsSettings = () => {
         <div className="eg-section-label">IndiaMART (automatic sync)</div>
         {portals.indiamart.connected ? (
           <>
-            <p style={{ margin: '4px 0' }}>✅ Connected. New enquiries are pulled every 10 minutes.
+            <p style={{ margin: '4px 0' }}><CheckCircle2 size={15} style={{ color: 'var(--app-green)', verticalAlign: -3, marginRight: 6 }} />Connected. New enquiries are pulled every 10 minutes.
               {portals.indiamart.syncedUntil && <span className="eg-task-meta"> Last sync: {new Date(portals.indiamart.syncedUntil).toLocaleString()}</span>}</p>
             {portals.indiamart.error && <p className="eg-task-meta late">Last error: {portals.indiamart.error}</p>}
             <button className="eg-btn" onClick={() => saveIM('')} disabled={busy}>Disconnect</button>

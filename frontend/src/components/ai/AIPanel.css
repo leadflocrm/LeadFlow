@@ -355,3 +355,7 @@
   font-style: italic;
   line-height: 1.5;
 }
+
+/* Line icons */
+.ai-badge, .ai-error, .ai-use-btn { display: inline-flex; align-items: center; gap: 5px; }
+.ai-panel button:not(.ai-use-btn) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }

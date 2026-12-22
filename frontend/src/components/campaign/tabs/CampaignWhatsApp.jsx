@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { AudienceFilter, SendHistory } from './shared';
@@ -105,7 +106,7 @@ const CampaignWhatsApp = ({ campaign, team, summary, onCampaignChange }) => {
           <button className="cw-btn" onClick={downloadContacts} disabled={!summary?.whatsappable}>Download contacts ({summary?.whatsappable ?? 0})</button>
         </div>
         <div className="cw-note warn">
-          <span>⚠</span>
+          <AlertTriangle size={16} />
           <span><strong>Only people who saved your number get broadcast-list messages.</strong> Everyone else simply doesn't receive them, and WhatsApp doesn't tell you who. For new leads, use the sending queue above.</span>
         </div>
       </div>

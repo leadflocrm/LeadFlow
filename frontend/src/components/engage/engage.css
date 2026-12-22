@@ -101,3 +101,14 @@
   .eg-dialog-foot { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); background: var(--app-surface); padding: 12px 0; margin-bottom: -8px; }
   .eg-dialog-foot .eg-btn { flex: 1; justify-content: center; min-height: 44px; }
 }
+
+/* Line icons inside text rows, chips and timers */
+.eg-ico { display: inline-block; vertical-align: -2px; flex-shrink: 0; color: var(--app-muted); }
+.eg-task-title { display: flex; align-items: center; gap: 7px; }
+.eg-task-title .eg-ico { color: var(--app-accent); }
+.eg-chip { display: inline-flex; align-items: center; gap: 6px; }
+.eg-chip svg { opacity: .8; }
+.eg-chip.on svg { opacity: 1; }
+.eg-timer { display: inline-flex; align-items: center; gap: 5px; }
+.eg-hot { display: inline-flex; align-items: center; gap: 3px; color: var(--app-red); font-weight: 600; }
+.eg-empty .eg-ico { color: var(--app-green); margin-right: 4px; }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, CheckCircle2, Plus, Flame, RefreshCw } from 'lucide-react';
+import { MessageCircle, CheckCircle2, Plus, Flame, RefreshCw, AlertTriangle, Timer, PartyPopper } from 'lucide-react';
 import CallButton from './CallButton';
 import PageSkeleton from '../ui/PageSkeleton';
 import MobileSetup from './MobileSetup';
@@ -75,7 +75,7 @@ const MyDay = () => {
       <div className="eg-grid">
         <section className="eg-card" aria-labelledby="respond-h">
           <h2 id="respond-h"><Flame size={16} color="var(--app-red)" /> Respond now <span className="eg-count">{data.respondNow.length}</span></h2>
-          {data.respondNow.length === 0 && <p className="eg-empty">No new leads are waiting. 🎉</p>}
+          {data.respondNow.length === 0 && <p className="eg-empty"><PartyPopper size={16} className="eg-ico" /> No new leads are waiting. You're all caught up.</p>}
           {data.respondNow.map(l => {
             const d = deadline(l.sla_due_at, now);
             return (
@@ -85,9 +85,9 @@ const MyDay = () => {
                   <div className="eg-lead-meta">
                     {l.source || 'Direct'} · arrived {timeAgo(l.created_at, now)}
                     {!l.assigned_to && ' · unassigned'}
-                    {l.priority === 'high' && ' · 🔥 high priority'}
+                    {l.priority === 'high' && <> · <span className="eg-hot"><Flame size={12} /> high priority</span></>}
                   </div>
-                  <div className={`eg-timer ${d.cls}`}>{d.cls === 'late' ? '⚠ ' : '⏱ '}{d.text}</div>
+                  <div className={`eg-timer ${d.cls}`}>{d.cls === 'late' ? <AlertTriangle size={13} /> : <Timer size={13} />} {d.text}</div>
                 </div>
                 <div className="eg-actions">
                   <CallButton lead={l} onLogged={(r) => { toast?.success?.(r.task ? 'Call logged. Follow-up scheduled.' : 'Call logged.'); load(); }} />

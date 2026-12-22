@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Flame } from 'lucide-react';
 import CallButton from '../engage/CallButton';
 import { timeAgo } from '../engage/utils';
 import { useMoney } from '../../utils/money';
@@ -37,7 +37,7 @@ const MobileLeadList = ({ leads, statuses, colors, onOpen }) => {
                 <button className="mll-main" onClick={() => onOpen(l)}>
                   <span className="mll-avatar" style={{ background: c.bg, color: c.border }}>{(l.name || '?').slice(0, 1).toUpperCase()}</span>
                   <span className="mll-text">
-                    <span className="mll-name">{l.name}{l.priority === 'high' && <span title="High priority"> 🔥</span>}</span>
+                    <span className="mll-name">{l.name}{l.priority === 'high' && <span title="High priority" aria-label="High priority" style={{ color: 'var(--app-red)', marginLeft: 5, verticalAlign: -1 }}><Flame size={13} /></span>}</span>
                     <span className="mll-meta">{[l.source, l.createdAt && timeAgo(l.createdAt), l.assigned_to_name].filter(Boolean).join(' · ')}</span>
                     <span className="mll-tags">
                       <span className="mll-status" style={{ color: c.border, background: c.bg }}>{l.status}</span>

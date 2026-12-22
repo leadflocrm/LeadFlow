@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { Sparkles, RefreshCw } from 'lucide-react';
 import './AIInsightsWidget.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -40,7 +41,7 @@ const AIInsightsWidget = () => {
     <div className="aiw-card">
       <div className="aiw-header">
         <div className="aiw-title-row">
-          <span className="aiw-icon">✨</span>
+          <span className="aiw-icon"><Sparkles size={16} /></span>
           <h3 className="aiw-title">AI Lead Insights</h3>
         </div>
         <p className="aiw-sub">Gemini analyzes your lead data and surfaces key patterns.</p>
@@ -80,7 +81,7 @@ const AIInsightsWidget = () => {
             );
           })}
           <button className="aiw-refresh-btn" onClick={generate} disabled={loading}>
-            {loading ? 'Refreshing…' : '↻ Refresh'}
+            {loading ? 'Refreshing…' : <><RefreshCw size={13} /> Refresh</>}
           </button>
         </div>
       )}

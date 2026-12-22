@@ -1,4 +1,5 @@
 import React from 'react';
+import { Rocket, KanbanSquare, Infinity as InfinityIcon } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { BRAND } from '../../config/brand';
@@ -69,17 +70,17 @@ const Landing = () => {
         </div>
         <div className="features-grid">
           <div className="feature-card">
-            <div className="feature-icon">🚀</div>
+            <div className="feature-icon"><Rocket size={22} /></div>
             <h3>Fast Onboarding</h3>
             <p>Get up and running in minutes with our automated setup.</p>
           </div>
           <div className="feature-card">
-            <div className="feature-icon">📊</div>
+            <div className="feature-icon"><KanbanSquare size={22} /></div>
             <h3>Sales Pipelines</h3>
             <p>Manage leads efficiently with visual drag-and-drop stages.</p>
           </div>
           <div className="feature-card">
-            <div className="feature-icon">∞</div>
+            <div className="feature-icon"><InfinityIcon size={22} /></div>
             <h3>Meta Integration</h3>
             <p>Connect your Facebook ads and sync leads instantly.</p>
           </div>

@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Phone } from 'lucide-react';
+import { Phone, CheckCircle2, Flame, RotateCw, PhoneMissed, Hourglass, ThumbsDown, XCircle, BellRing } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { API } from './utils';
 import './engage.css';
 
 const OUTCOMES = [
-  { id: 'connected', label: '✅ Spoke to them', follow: 24 },
-  { id: 'interested', label: '🔥 Interested', follow: 24 },
-  { id: 'call_back', label: '🔁 Call back later', follow: 24 },
-  { id: 'no_answer', label: '📵 No answer', follow: 2 },
-  { id: 'busy', label: '⏳ Busy', follow: 1 },
-  { id: 'not_interested', label: '👎 Not interested', follow: 0 },
-  { id: 'wrong_number', label: '❌ Wrong number', follow: 0 },
+  { id: 'connected', label: 'Spoke to them', icon: CheckCircle2, follow: 24 },
+  { id: 'interested', label: 'Interested', icon: Flame, follow: 24 },
+  { id: 'call_back', label: 'Call back later', icon: RotateCw, follow: 24 },
+  { id: 'no_answer', label: 'No answer', icon: PhoneMissed, follow: 2 },
+  { id: 'busy', label: 'Busy', icon: Hourglass, follow: 1 },
+  { id: 'not_interested', label: 'Not interested', icon: ThumbsDown, follow: 0 },
+  { id: 'wrong_number', label: 'Wrong number', icon: XCircle, follow: 0 },
 ];
 const FOLLOW = [{ h: 0, l: 'None' }, { h: 1, l: '1 hour' }, { h: 2, l: '2 hours' }, { h: 24, l: 'Tomorrow' }, { h: 72, l: '3 days' }, { h: 168, l: 'Next week' }];
 
@@ -47,14 +47,14 @@ const OutcomeDialog = ({ lead, call, onClose, onDone }) => {
       <div className="eg-dialog" role="dialog" aria-modal="true" aria-labelledby="call-title">
         <h3 id="call-title">Call with {lead.name}</h3>
         <p className="sub">
-          {call.mode === 'exotel' ? '📲 Your phone is ringing — pick up to be connected. ' : <>Dialing <a href={`tel:${call.dial}`}>{call.dial}</a>. </>}
+          {call.mode === 'exotel' ? <><BellRing size={14} className="eg-ico" /> Your phone is ringing — pick up to be connected. </> : <>Dialing <a href={`tel:${call.dial}`}>{call.dial}</a>. </>}
           When you hang up, tell us how it went.
           {call.hint && <><br /><em>{call.hint}</em></>}
         </p>
         <div className="eg-form">
           <div className="eg-chips" role="radiogroup" aria-label="Call outcome">
             {OUTCOMES.map(o => (
-              <button key={o.id} type="button" role="radio" aria-checked={outcome === o.id} className={`eg-chip ${outcome === o.id ? 'on' : ''}`} onClick={() => pick(o)}>{o.label}</button>
+              <button key={o.id} type="button" role="radio" aria-checked={outcome === o.id} className={`eg-chip ${outcome === o.id ? 'on' : ''}`} onClick={() => pick(o)}><o.icon size={14} /> {o.label}</button>
             ))}
           </div>
           <textarea className="eg-input" rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes (optional): budget, timeline, objections…" aria-label="Call notes" />

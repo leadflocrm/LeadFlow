@@ -73,7 +73,7 @@ const LeadPrivacy = ({ lead, onErased }) => {
         <div className="eg-section-label">History</div>
         {p.events.map((e, i) => (
           <div key={i} className="eg-task-meta" style={{ padding: '4px 0' }}>
-            {new Date(e.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · {e.action === 'granted' ? '✔ Agreed' : '✖ Withdrew'} ({e.channel}) · {SOURCE[e.source] || e.source}
+            {new Date(e.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · {e.action === 'granted' ? 'Agreed' : 'Withdrew'} ({e.channel}) · {SOURCE[e.source] || e.source}
           </div>
         ))}
       </>)}

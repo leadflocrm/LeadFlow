@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useMoney } from '../../utils/money';
+import { X, SendHorizontal, Loader2, Users, Sparkles, Zap, CheckCircle2, Search, SearchX, Building2, Wallet, CalendarDays, MessageCircle, StickyNote } from 'lucide-react';
 import './EmployeeDashboard.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -28,9 +29,9 @@ const ChatPanel = ({ lead, onClose, authFetch }) => {
         method: 'POST',
         body: JSON.stringify({ leadId: lead._id, message: text })
       });
-      setMessages(p => [...p, { id: Date.now() + 1, from: 'system', text: '✅ Message sent via WhatsApp', time: new Date() }]);
+      setMessages(p => [...p, { id: Date.now() + 1, from: 'system', text: 'Message sent via WhatsApp', time: new Date() }]);
     } catch {
-      setMessages(p => [...p, { id: Date.now() + 1, from: 'system', text: '❌ Failed to send', time: new Date() }]);
+      setMessages(p => [...p, { id: Date.now() + 1, from: 'system', text: 'Not sent: failed to send', time: new Date() }]);
     } finally { setSending(false); }
   };
 
@@ -46,7 +47,7 @@ const ChatPanel = ({ lead, onClose, authFetch }) => {
             <p className="chat-name">{lead.name}</p>
             <p className="chat-sub">{lead.email} · {lead.source}</p>
           </div>
-          <button className="chat-close" onClick={onClose}>✕</button>
+          <button className="chat-close" onClick={onClose} aria-label="Close chat"><X size={18} /></button>
         </div>
 
         {/* Messages */}
@@ -71,7 +72,7 @@ const ChatPanel = ({ lead, onClose, authFetch }) => {
             disabled={sending}
           />
           <button className="chat-send" onClick={sendMessage} disabled={sending || !input.trim()}>
-            {sending ? '⌛' : '➤'}
+            {sending ? <Loader2 size={18} className="emp-spin" /> : <SendHorizontal size={18} />}
           </button>
         </div>
       </div>
@@ -131,10 +132,10 @@ const EmployeeDashboard = () => {
   });
 
   const stats = [
-    { label: 'My Leads', value: leads.length, icon: '👥', color: '#3B82F6' },
-    { label: 'New', value: leads.filter(l => l.status === 'New').length, icon: '🆕', color: '#8B5CF6' },
-    { label: 'In Progress', value: leads.filter(l => l.status === 'In Progress').length, icon: '⚡', color: '#F59E0B' },
-    { label: 'Closed', value: leads.filter(l => l.status === 'Closed').length, icon: '✅', color: '#10B981' },
+    { label: 'My Leads', value: leads.length, icon: Users, color: '#3B82F6' },
+    { label: 'New', value: leads.filter(l => l.status === 'New').length, icon: Sparkles, color: '#8B5CF6' },
+    { label: 'In Progress', value: leads.filter(l => l.status === 'In Progress').length, icon: Zap, color: '#F59E0B' },
+    { label: 'Closed', value: leads.filter(l => l.status === 'Closed').length, icon: CheckCircle2, color: '#10B981' },
   ];
 
   const initials = n => n ? n.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2) : '?';
@@ -144,7 +145,7 @@ const EmployeeDashboard = () => {
       {/* Welcome Header */}
       <div className="emp-header">
         <div>
-          <h1 className="emp-title">Hey, {user?.name?.split(' ')[0]} 👋</h1>
+          <h1 className="emp-title">Hi, {user?.name?.split(' ')[0]}</h1>
           <p className="emp-sub">Here are your assigned leads and tasks for today.</p>
         </div>
         <div className="emp-badge">
@@ -157,7 +158,7 @@ const EmployeeDashboard = () => {
       <div className="emp-stats">
         {stats.map(s => (
           <div className="emp-stat-card" key={s.label} style={{ '--accent': s.color }}>
-            <div className="emp-stat-icon">{s.icon}</div>
+            <div className="emp-stat-icon"><s.icon size={20} /></div>
             <div className="emp-stat-body">
               <p className="emp-stat-value">{loading ? '—' : s.value}</p>
               <p className="emp-stat-label">{s.label}</p>
@@ -169,14 +170,14 @@ const EmployeeDashboard = () => {
       {/* Toolbar */}
       <div className="emp-toolbar">
         <div className="emp-search-wrap">
-          <span>🔍</span>
+          <Search size={16} className="emp-search-icon" />
           <input
             className="emp-search"
             placeholder="Search leads by name or email…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
-          {search && <button className="emp-clear" onClick={() => setSearch('')}>✕</button>}
+          {search && <button className="emp-clear" onClick={() => setSearch('')} aria-label="Clear search"><X size={14} /></button>}
         </div>
         <div className="emp-status-filters">
           {STATUSES.map(s => (
@@ -199,7 +200,8 @@ const EmployeeDashboard = () => {
         </div>
       ) : filtered.length === 0 ? (
         <div className="emp-empty">
-          <p>😕 No leads found matching your search or filter.</p>
+          <SearchX size={28} className="emp-empty-icon" />
+          <p>No leads match your search or filter.</p>
         </div>
       ) : (
         <div className="emp-lead-grid">
@@ -221,18 +223,18 @@ const EmployeeDashboard = () => {
               <div className="emp-lead-details">
                 {lead.companyName && (
                   <div className="emp-detail-row">
-                    <span>🏢</span>
+                    <Building2 size={14} />
                     <span>{lead.companyName}</span>
                   </div>
                 )}
                 {lead.dealValue > 0 && (
                   <div className="emp-detail-row">
-                    <span>💰</span>
+                    <Wallet size={14} />
                     <span className="emp-deal-value">{money(lead.dealValue)}</span>
                   </div>
                 )}
                 <div className="emp-detail-row">
-                  <span>📅</span>
+                  <CalendarDays size={14} />
                   <span>{new Date(lead.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
@@ -256,14 +258,14 @@ const EmployeeDashboard = () => {
                   onClick={() => setChatLead(lead)}
                   title="Chat on WhatsApp"
                 >
-                  <span>💬</span> Chat
+                  <MessageCircle size={15} /> Chat
                 </button>
               </div>
 
               {/* Notes preview */}
               {lead.notes && (
                 <div className="emp-lead-notes">
-                  <p>📝 {lead.notes}</p>
+                  <p><StickyNote size={13} className="emp-note-icon" /> {lead.notes}</p>
                 </div>
               )}
             </div>

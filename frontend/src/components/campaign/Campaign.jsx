@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { Plus, Rocket, Activity, Users, FilePen, Search, SearchX, LayoutGrid, List, ArrowRight, Megaphone } from 'lucide-react';
 import './Campaign.css';
 import './workspace.css';
 
@@ -20,7 +21,7 @@ const ACCENT_COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#
 
 const StatCard = ({ label, value, sub, icon }) => (
   <div className="camp-stat-card">
-    <div className="camp-stat-icon">{icon}</div>
+    <div className="camp-stat-icon">{icon && React.createElement(icon, { size: 18 })}</div>
     <div>
       <p className="camp-stat-value">{value}</p>
       <p className="camp-stat-label">{label}</p>
@@ -115,23 +116,23 @@ const Campaign = () => {
         </div>
         {isAdmin && (
           <button className="btn-primary camp-create-btn" onClick={() => setShowCreate(true)}>
-            <span>＋</span> New Campaign
+            <Plus size={16} /> New campaign
           </button>
         )}
       </div>
 
       {/* Stats */}
       <div className="camp-stats-row">
-        <StatCard label="Total Campaigns" value={campaigns.length} icon="🚀" />
-        <StatCard label="Active Now" value={activeCnt} icon="🟢" />
-        <StatCard label="Total Leads" value={totalLeads.toLocaleString()} sub="across all campaigns" icon="👥" />
-        <StatCard label="Drafts" value={campaigns.filter(c => c.status === 'Draft').length} icon="📝" />
+        <StatCard label="Total Campaigns" value={campaigns.length} icon={Rocket} />
+        <StatCard label="Active Now" value={activeCnt} icon={Activity} />
+        <StatCard label="Total Leads" value={totalLeads.toLocaleString()} sub="across all campaigns" icon={Users} />
+        <StatCard label="Drafts" value={campaigns.filter(c => c.status === 'Draft').length} icon={FilePen} />
       </div>
 
       {/* Toolbar */}
       <div className="camp-toolbar">
         <div className="camp-search-wrap">
-          <span className="camp-search-icon">🔍</span>
+          <Search size={15} className="camp-search-icon" />
           <input
             type="text"
             className="camp-search"
@@ -148,8 +149,8 @@ const Campaign = () => {
           ))}
         </div>
         <div className="camp-view-toggle">
-          <button className={`view-btn ${view === 'grid' ? 'active' : ''}`} onClick={() => setView('grid')} title="Grid view">⊞</button>
-          <button className={`view-btn ${view === 'list' ? 'active' : ''}`} onClick={() => setView('list')} title="List view">☰</button>
+          <button className={`view-btn ${view === 'grid' ? 'active' : ''}`} onClick={() => setView('grid')} title="Grid view" aria-label="Grid view"><LayoutGrid size={16} /></button>
+          <button className={`view-btn ${view === 'list' ? 'active' : ''}`} onClick={() => setView('list')} title="List view" aria-label="List view"><List size={16} /></button>
         </div>
       </div>
 
@@ -195,7 +196,7 @@ const Campaign = () => {
                     {new Date(camp.created_at).toLocaleDateString()}
                   </span>
                   <button className="camp-open-btn" onClick={e => { e.stopPropagation(); navigate(`/app/campaign/${camp.id}`); }}>
-                    Open →
+                    Open <ArrowRight size={13} />
                   </button>
                 </div>
               </div>
@@ -204,17 +205,17 @@ const Campaign = () => {
 
           {campaigns.length === 0 && (
             <div className="camp-empty" style={{ gridColumn: '1 / -1', padding: '6rem', background: 'var(--app-surface)', borderRadius: '1rem' }}>
-              <span style={{ fontSize: '3rem', opacity: 0.5 }}>🚀</span>
+              <span className="camp-empty-icon"><Megaphone size={26} /></span>
               <h3>No campaigns yet</h3>
               <p style={{ color: 'var(--app-muted)' }}>Click "New Campaign" to launch your first one.</p>
               {isAdmin && (<button className="btn-primary" style={{ marginTop: '1.5rem' }} onClick={() => setShowCreate(true)}>
-                + Create Campaign
+                Create campaign
               </button>)}
             </div>
           )}
           {campaigns.length > 0 && filtered.length === 0 && (
             <div className="camp-empty" style={{ gridColumn: '1 / -1' }}>
-              <span>🔍</span><p>No campaigns match your search.</p>
+              <span className="camp-empty-icon"><SearchX size={24} /></span><p>No campaigns match your search.</p>
             </div>
           )}
         </div>
@@ -244,7 +245,7 @@ const Campaign = () => {
                     </td>
                     <td>{camp.lead_count || 0}</td>
                     <td>{new Date(camp.created_at).toLocaleDateString()}</td>
-                    <td><button className="camp-open-btn" onClick={e => { e.stopPropagation(); navigate(`/app/campaign/${camp.id}`); }}>Open →</button></td>
+                    <td><button className="camp-open-btn" onClick={e => { e.stopPropagation(); navigate(`/app/campaign/${camp.id}`); }}>Open <ArrowRight size={13} /></button></td>
                   </tr>
                 );
               })}
@@ -252,10 +253,10 @@ const Campaign = () => {
           </table>
           {campaigns.length === 0 && (
             <div className="camp-empty" style={{ padding: '4rem' }}>
-              <span style={{ fontSize: '2rem', opacity: 0.5 }}>🚀</span>
+              <span className="camp-empty-icon"><Megaphone size={24} /></span>
               <p>No campaigns yet. Get started!</p>
               {isAdmin && (<button className="btn-primary" style={{ marginTop: '1rem' }} onClick={() => setShowCreate(true)}>
-                + Create Campaign
+                Create campaign
               </button>)}
             </div>
           )}

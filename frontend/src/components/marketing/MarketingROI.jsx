@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { TrendingUp, Plus, SlidersHorizontal, Table2, BarChart3 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Plus, SlidersHorizontal, Table2, BarChart3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { API } from '../engage/utils';
 import '../engage/engage.css';
@@ -39,8 +39,8 @@ const mins = (n) => (n == null ? '—' : n < 60 ? `${n}m` : `${Math.floor(n / 60
 // ROAS gets an icon + word, never colour alone.
 const RoasBadge = ({ v }) => {
   if (v == null) return <span className="roi-muted">—</span>;
-  const s = v >= 3 ? ['good', '▲', 'Strong'] : v >= 1 ? ['warn', '●', 'Break-even+'] : ['bad', '▼', 'Losing'];
-  return <span className={`roi-badge ${s[0]}`} title={s[2]}>{s[1]} {v.toFixed(2)}×</span>;
+  const [tone, Icon, label] = v >= 3 ? ['good', TrendingUp, 'Strong'] : v >= 1 ? ['warn', Minus, 'Break-even+'] : ['bad', TrendingDown, 'Losing'];
+  return <span className={`roi-badge ${tone}`} title={label}><Icon size={13} /> {v.toFixed(2)}×</span>;
 };
 
 const ChartTip = ({ active, payload, label, fmt }) => {

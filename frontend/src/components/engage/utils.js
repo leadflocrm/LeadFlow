@@ -1,3 +1,4 @@
+import { Phone, MessageCircle, Mail, CalendarCheck, RotateCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -48,11 +49,12 @@ export const toLocalInput = (date) => {
 export const tomorrowAt = (hour) => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(hour, 0, 0, 0); return d; };
 
 export const TASK_TYPES = [
-  { id: 'call', label: '📞 Call' },
-  { id: 'whatsapp', label: '💬 WhatsApp' },
-  { id: 'email', label: '✉️ Email' },
-  { id: 'meeting', label: '🤝 Meeting' },
-  { id: 'follow_up', label: '🔁 Follow up' },
+  { id: 'call', label: 'Call', icon: Phone },
+  { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  { id: 'email', label: 'Email', icon: Mail },
+  { id: 'meeting', label: 'Meeting', icon: CalendarCheck },
+  { id: 'follow_up', label: 'Follow up', icon: RotateCw },
 ];
-export const taskIcon = (t) => (TASK_TYPES.find(x => x.id === t)?.label.split(' ')[0]) || '🔁';
+// Icon component for a task type (falls back to "follow up").
+export const taskIcon = (t) => (TASK_TYPES.find(x => x.id === t)?.icon) || RotateCw;
 

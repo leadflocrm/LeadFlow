@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { Check, Users, Puzzle, CalendarClock, Receipt, ShieldCheck, Clock } from 'lucide-react';
 import './Subscription.css';
 import PageSkeleton from '../ui/PageSkeleton';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
-const row = { display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid rgba(128,128,128,.2)' };
-const card = { border: '1px solid rgba(128,128,128,.3)', borderRadius: 12, padding: 20 };
 const PRESETS = [
   { label: 'Solo', employees: 1, hint: 'Just getting started' },
   { label: 'Small team', employees: 5, hint: 'Up to 5 employees' },
@@ -76,92 +75,108 @@ const Subscription = () => {
   const unchanged = employees === opts.current.employees && cycle === opts.current.cycle &&
     features.length === opts.current.features.length && features.every(f => opts.current.features.includes(f));
 
+  const featureName = (k) => cfg.features?.[k]?.label || k;
+  const disabled = busy || !quote || (unchanged && active);
+
   return (
-    <div className="subscription-container">
-      <div className="subscription-header">
-        <h1>Build your plan</h1>
-        <p>Pay only for the team size and features you need. Managers and employees are priced separately.</p>
+    <div className="sub-page">
+      <div className="eg-head sub-head">
+        <div>
+          <h1>Build your plan</h1>
+          <p>Pay only for the team size and features you need. Managers and employees are priced separately.</p>
+        </div>
       </div>
 
-      {lic.message && <p role="alert" style={{ color: 'var(--app-red)', textAlign: 'center' }}>{lic.message}</p>}
+      {lic.message && <p role="alert" className="sub-alert">{lic.message}</p>}
 
-      <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', maxWidth: 1000, margin: '0 auto' }}>
-        {/* ── Configurator ── */}
-        <div style={card}>
-          <h3>Team size</h3>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
+      <div className="sub-grid">
+        {/* Configurator */}
+        <section className="sub-card">
+          <h2 className="sub-card-title"><Users size={17} /> Team size</h2>
+          <div className="sub-presets" role="group" aria-label="Team size presets">
             {PRESETS.map(p => (
-              <button key={p.label} onClick={() => setEmployees(Math.max(p.employees, used))} title={p.hint}
-                style={{ padding: '6px 12px', borderRadius: 999, cursor: 'pointer', color: 'inherit',
-                  background: employees === p.employees ? 'rgba(99,102,241,.25)' : 'transparent', border: '1px solid rgba(128,128,128,.4)' }}>
+              <button key={p.label} type="button" className={`sub-chip${employees === p.employees ? ' on' : ''}`}
+                onClick={() => setEmployees(Math.max(p.employees, used))} title={p.hint} aria-pressed={employees === p.employees}>
                 {p.label}
               </button>
             ))}
           </div>
-          <label style={{ display: 'block' }}>
-            Employees: <strong>{employees}</strong>
+          <label className="sub-range">
+            <span className="sub-range-top"><span>Employees</span><strong>{employees}</strong></span>
             <input type="range" min={Math.max(cfg.min_employees, used)} max={cfg.max_employees} value={employees}
-              onChange={e => setEmployees(Number(e.target.value))} style={{ width: '100%' }} />
+              onChange={e => setEmployees(Number(e.target.value))} />
           </label>
-          <p style={{ opacity: 0.7, fontSize: 13 }}>
-            Plus 1 manager (full access). You currently use {used} employee seat{used === 1 ? '' : 's'}.
-          </p>
+          <p className="sub-hint">Plus 1 manager (full access). You currently use {used} employee seat{used === 1 ? '' : 's'}.</p>
 
-          <h3 style={{ marginTop: 18 }}>Add-ons</h3>
-          {Object.entries(cfg.features).map(([k, f]) => (
-            <label key={k} style={{ ...row, cursor: 'pointer' }}>
-              <span><input type="checkbox" checked={features.includes(k)} onChange={() => toggle(k)} /> {f.label}</span>
-              <span>{money(f.price, cur)}/mo</span>
-            </label>
-          ))}
+          <h2 className="sub-card-title sub-gap"><Puzzle size={17} /> Add-ons</h2>
+          <div className="sub-addons">
+            {Object.entries(cfg.features).map(([k, f]) => {
+              const on = features.includes(k);
+              return (
+                <label key={k} className={`sub-addon${on ? ' on' : ''}`}>
+                  <input type="checkbox" checked={on} onChange={() => toggle(k)} />
+                  <span className="sub-check" aria-hidden="true">{on && <Check size={13} strokeWidth={3} />}</span>
+                  <span className="sub-addon-name">{f.label}</span>
+                  <span className="sub-addon-price">{money(f.price, cur)}<small>/mo</small></span>
+                </label>
+              );
+            })}
+          </div>
 
-          <h3 style={{ marginTop: 18 }}>Billing</h3>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <h2 className="sub-card-title sub-gap"><CalendarClock size={17} /> Billing</h2>
+          <div className="sub-seg" role="radiogroup" aria-label="Billing cycle">
             {['monthly', 'annual'].map(c => (
-              <button key={c} onClick={() => setCycle(c)} style={{ flex: 1, padding: 10, borderRadius: 8, cursor: 'pointer', color: 'inherit',
-                background: cycle === c ? 'rgba(99,102,241,.25)' : 'transparent', border: '1px solid rgba(128,128,128,.4)' }}>
-                {c === 'monthly' ? 'Monthly' : `Annual (save ${cfg.annual_discount_percent}%)`}
+              <button key={c} type="button" role="radio" aria-checked={cycle === c} className={cycle === c ? 'on' : ''} onClick={() => setCycle(c)}>
+                {c === 'monthly' ? 'Monthly' : <>Annual <span className="sub-save">Save {cfg.annual_discount_percent}%</span></>}
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* ── Quote + current ── */}
-        <div style={{ display: 'grid', gap: 20, alignContent: 'start' }}>
-          <div style={card}>
-            <h3>Your price</h3>
+        {/* Quote + current */}
+        <div className="sub-side">
+          <section className="sub-card sub-quote">
+            <h2 className="sub-card-title"><Receipt size={17} /> Your price</h2>
             {quote ? (
               <>
-                {quote.lines.map(l => <div key={l.key} style={row}><span>{l.label}</span><span>{money(l.amount, cur)}</span></div>)}
-                {cycle === 'annual' && <div style={row}><span>Annual discount ({cfg.annual_discount_percent}%)</span><span>−{money(quote.annualSavings / 12, cur)}/mo</span></div>}
-                <div style={{ ...row, fontSize: 22, fontWeight: 700, borderBottom: 'none' }}>
-                  <span>{money(quote.perMonth, cur)}<small style={{ fontWeight: 400 }}> /month</small></span>
+                <div className="sub-lines">
+                  {quote.lines.map(l => (
+                    <div key={l.key} className="sub-line"><span>{cfg.features?.[l.key]?.label || l.label}</span><span>{money(l.amount, cur)}</span></div>
+                  ))}
+                  {cycle === 'annual' && (
+                    <div className="sub-line discount"><span>Annual discount ({cfg.annual_discount_percent}%)</span><span>−{money(quote.annualSavings / 12, cur)}/mo</span></div>
+                  )}
                 </div>
-                {cycle === 'annual' && <p style={{ opacity: 0.75, margin: 0 }}>Billed {money(quote.total, cur)} per year.</p>}
+                <div className="sub-total">
+                  <span className="sub-total-amount">{money(quote.perMonth, cur)}</span>
+                  <span className="sub-total-unit">/ month</span>
+                </div>
+                {cycle === 'annual' && <p className="sub-hint">Billed {money(quote.total, cur)} per year.</p>}
               </>
-            ) : <p>Calculating…</p>}
+            ) : <p className="sub-hint">Calculating…</p>}
 
             {opts.pending ? (
-              <div style={{ marginTop: 14 }}>
-                <p style={{ color: 'var(--app-amber)' }}>A change to {opts.pending.requested_employees} employees ({money(opts.pending.quote.perMonth, cur)}/mo) is awaiting approval.</p>
-                <button onClick={cancel} style={{ padding: '8px 14px', borderRadius: 8, cursor: 'pointer', background: 'transparent', color: 'inherit', border: '1px solid rgba(128,128,128,.4)' }}>Cancel request</button>
+              <div className="sub-pending">
+                <p><Clock size={15} /> A change to {opts.pending.requested_employees} employees ({money(opts.pending.quote.perMonth, cur)}/mo) is awaiting approval.</p>
+                <button type="button" className="sub-btn" onClick={cancel}>Cancel request</button>
               </div>
             ) : (
-              <button onClick={send} disabled={busy || !quote || (unchanged && active)}
-                style={{ marginTop: 14, width: '100%', padding: 12, borderRadius: 8, border: 'none', cursor: 'pointer', background: 'var(--app-accent)', color: 'var(--app-on-accent)', fontWeight: 600, opacity: busy || !quote || (unchanged && active) ? 0.5 : 1 }}>
+              <button type="button" className="sub-btn primary" onClick={send} disabled={disabled}>
                 {unchanged && active ? 'This is your current plan' : active ? 'Request this change' : 'Request renewal'}
               </button>
             )}
-            {msg && <p role="status" style={{ color: msg.ok ? '#4ade80' : '#f87171' }}>{msg.text}</p>}
-          </div>
+            {msg && <p role="status" className={`sub-msg ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</p>}
+          </section>
 
-          <div style={card}>
-            <h3>Current subscription</h3>
-            <div style={row}><span>Status</span><strong style={{ color: active ? '#4ade80' : '#f87171' }}>{lic.status}</strong></div>
-            <div style={row}><span>Valid until</span><strong>{expires ? `${expires.toLocaleDateString()} (${daysLeft > 0 ? `${daysLeft}d left` : 'expired'})` : 'No expiry'}</strong></div>
-            <div style={row}><span>Seats</span><strong>1 manager + {used}/{lic.maxEmployees} employees</strong></div>
-            <div style={{ ...row, borderBottom: 'none' }}><span>Add-ons</span><strong>{lic.features?.length ? lic.features.join(', ') : 'none'}</strong></div>
-          </div>
+          <section className="sub-card">
+            <h2 className="sub-card-title"><ShieldCheck size={17} /> Current subscription</h2>
+            <div className="sub-lines">
+              <div className="sub-line"><span>Status</span><span className={`sub-status ${active ? 'ok' : 'err'}`}>{lic.status}</span></div>
+              <div className="sub-line"><span>Valid until</span><strong>{expires ? `${expires.toLocaleDateString()} (${daysLeft > 0 ? `${daysLeft} days left` : 'expired'})` : 'No expiry'}</strong></div>
+              <div className="sub-line"><span>Seats</span><strong>1 manager + {used}/{lic.maxEmployees} employees</strong></div>
+              <div className="sub-line"><span>Add-ons</span><strong>{lic.features?.length ? lic.features.map(featureName).join(', ') : 'None'}</strong></div>
+            </div>
+          </section>
         </div>
       </div>
     </div>

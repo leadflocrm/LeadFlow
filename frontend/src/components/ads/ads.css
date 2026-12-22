@@ -107,3 +107,4 @@
 .fbp-cta { flex: none; background: #d8dadf; border-radius: 6px; padding: 8px 12px; font-weight: 600; font-size: 13px; }
 .fbp-foot { display: flex; justify-content: space-around; padding: 9px; color: #606770; font-size: 13px; }
 .fbp-foot span { display: flex; gap: 6px; align-items: center; }
+.ads-state { display: inline-flex; align-items: center; gap: 5px; }

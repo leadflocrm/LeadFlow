@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, RefreshCw, Pencil } from 'lucide-react';
+import { Plus, RefreshCw, Pencil, CircleDot, Clock, Pause, XCircle, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { API } from '../engage/utils';
@@ -12,7 +12,7 @@ import '../engage/engage.css';
 import './ads.css';
 
 const STATES = {
-  live: ['●', 'Live'], review: ['◔', 'In review'], paused: ['Ⅱ', 'Paused'], rejected: ['✕', 'Rejected'], issue: ['!', 'Needs attention'],
+  live: [CircleDot, 'Live'], review: [Clock, 'In review'], paused: [Pause, 'Paused'], rejected: [XCircle, 'Rejected'], issue: [AlertTriangle, 'Needs attention'],
 };
 const PLATFORMS = { facebook: 'Facebook', instagram: 'Instagram', audience_network: 'Audience Network', messenger: 'Messenger', threads: 'Threads', whatsapp: 'WhatsApp' };
 const GOALS = { OUTCOME_LEADS: 'Leads', OUTCOME_TRAFFIC: 'Website visits', OUTCOME_SALES: 'Sales', OUTCOME_ENGAGEMENT: 'Engagement', OUTCOME_AWARENESS: 'Awareness', OUTCOME_APP_PROMOTION: 'App installs' };
@@ -139,13 +139,13 @@ const AdsManager = () => {
               <thead><tr><th>On</th><th>Campaign</th><th>Status</th><th className="n">Daily budget</th><th className="n">Spent</th><th className="n">Leads</th><th className="n">Cost / lead</th><th className="n">Clicks</th><th className="n">CTR</th></tr></thead>
               <tbody>{data.campaigns.map(c => {
                 const on = c.status === 'ACTIVE';
-                const [icon, label] = STATES[c.state];
+                const [StateIcon, label] = STATES[c.state];
                 return (
                   <tr key={c.id}>
                     <td><button type="button" role="switch" aria-checked={on} aria-label={`${c.name} on or off`} className={`ads-switch ${on ? 'on' : ''}`} disabled={saving === c.id}
                       onClick={() => (on ? change(c, { status: 'PAUSED' }) : setDialog({ kind: 'start', campaign: c }))}><span /></button></td>
                     <td><div className="ads-name">{c.name}</div><div className="ads-sub">{GOALS[c.objective] || 'Other goal'}</div></td>
-                    <td><span className={`ads-state ${c.state}`}><span aria-hidden="true">{icon}</span> {label}</span>{c.stateNote && <div className="ads-sub note">{c.stateNote}</div>}</td>
+                    <td><span className={`ads-state ${c.state}`}><StateIcon size={12} strokeWidth={2.4} aria-hidden="true" /> {label}</span>{c.stateNote && <div className="ads-sub note">{c.stateNote}</div>}</td>
                     <td className="n">{c.budgetEditable
                       ? <button className="ads-budget" onClick={() => setDialog({ kind: 'budget', campaign: c })} aria-label={`Change daily budget of ${c.name}`}>{money(c.dailyBudget)} <Pencil size={12} /></button>
                       : c.dailyBudget ? money(c.dailyBudget) : '—'}</td>

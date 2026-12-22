@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Phone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { API } from '../engage/utils';
 import '../engage/engage.css';
@@ -26,7 +27,7 @@ const LeadCalls = ({ leadId, refreshKey }) => {
       {calls.map(c => (
         <div key={c.id} className="eg-task">
           <div className="eg-task-body">
-            <div className="eg-task-title">📞 {c.outcome ? LABEL[c.outcome] : c.status === 'initiated' || c.status === 'ringing' ? 'In progress / not logged' : c.status.replace('_', ' ')}</div>
+            <div className="eg-task-title"><Phone size={14} className="eg-ico" /> {c.outcome ? LABEL[c.outcome] : c.status === 'initiated' || c.status === 'ringing' ? 'In progress / not logged' : c.status.replace('_', ' ')}</div>
             <div className="eg-task-meta">
               {new Date(c.started_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
               {c.users?.name ? ` · ${c.users.name}` : ''}{c.duration_seconds ? ` · ${dur(c.duration_seconds)}` : ''}
