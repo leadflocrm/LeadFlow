@@ -85,7 +85,18 @@ export default function whatsappRoutes({ upload }) {
       if (!isConfigured(cfg) || !cfg.wabaId) {
         return res.status(400).json({ message: 'Connect WhatsApp and set the Business Account ID first.' });
       }
-      const templates = await fetchTemplates(cfg);
+      let templates;
+      try {
+        templates = await fetchTemplates(cfg);
+      } catch (e) {
+        // Meta's reason is safe to show and is the only way to fix the setup.
+        const wrongId = e.code === 100 || e.code === 200 || /nonexisting field|business_management/i.test(e.message);
+        return res.status(400).json({
+          message: wrongId
+            ? `Meta did not accept ${cfg.wabaId} as a WhatsApp Business Account ID. It is probably your Business portfolio ID. In Meta → WhatsApp → API Setup, copy the "WhatsApp Business Account ID" shown under your phone number. (Meta: ${e.message})`
+            : `Meta: ${e.message}`,
+        });
+      }
       const rows = templates.map(t => ({
         account_id: req.user.accountId, name: t.name, language: t.language, status: t.status,
         category: t.category, body: t.components?.find(c => c.type === 'BODY')?.text || '',
