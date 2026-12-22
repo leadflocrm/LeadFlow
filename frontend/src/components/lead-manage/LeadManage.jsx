@@ -11,6 +11,7 @@ import { useIsPhone } from '../../utils/media';
 import './LeadManage.css';
 import { useMoney, useCurrency } from '../../utils/money';
 import { parseLeadCsv } from '../../utils/leadCsv';
+import { asArray } from '../../utils/asArray';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
@@ -301,7 +302,7 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
     try {
       const url = campaignId ? `${API}/api/leads?campaignId=${campaignId}` : `${API}/api/leads`;
       const r = await authFetch(url);
-      if (r.ok) setLeads(await r.json());
+      if (r.ok) setLeads(asArray(await r.json()));
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   };
@@ -309,7 +310,7 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
   const fetchUsers = async () => {
     try {
       const r = await authFetch(`${API}/api/auth/users`);
-      if (r.ok) setAvailableUsers(await r.json());
+      if (r.ok) setAvailableUsers(asArray(await r.json()));
     } catch { /* team list is optional; the form still works without it */ }
   };
 

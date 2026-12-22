@@ -3,6 +3,7 @@ import { Users, Plus, Book, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './TeamSettings.css';
+import { asArray } from '../../utils/asArray';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 const roleLabel = (r) => (r === 'admin' ? 'Manager' : 'Employee');
@@ -22,7 +23,7 @@ const TeamSettings = () => {
     const [u, s] = await Promise.all([
       authFetch(`${API}/api/auth/users`), authFetch(`${API}/api/subscription/current`),
     ]);
-    if (u.ok) setMembers(await u.json());
+    if (u.ok) setMembers(asArray(await u.json()));
     if (s.ok) setLicense(await s.json());
   }, [authFetch]);
 

@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useMoney } from '../../utils/money';
 import { X, SendHorizontal, Loader2, Users, Sparkles, Zap, CheckCircle2, Search, SearchX, Building2, Wallet, CalendarDays, MessageCircle, StickyNote } from 'lucide-react';
 import './EmployeeDashboard.css';
+import { asArray } from '../../utils/asArray';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
@@ -102,7 +103,7 @@ const EmployeeDashboard = () => {
     try {
       setLoading(true);
       const r = await authFetch(`${API}/api/leads`);
-      const data = await r.json();
+      const data = r.ok ? asArray(await r.json()) : [];
       // Filter to leads assigned to this employee (or show all if none assigned)
       const mine = data.filter(l =>
         !l.assignedTo || l.assignedTo.toLowerCase().includes(user.name.toLowerCase())

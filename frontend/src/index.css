@@ -556,7 +556,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--app-accent); w
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* Settings pages:one consistent column, same rhythm as other pages */
-.settings-outlet { max-width: 980px; }
+.settings-outlet { max-width: 980px; margin-left: auto; margin-right: auto; width: 100%; }
 .settings-outlet > * { max-width: 100%; }
 
 /* Icons inside buttons and links sit on the text line, never above it. */

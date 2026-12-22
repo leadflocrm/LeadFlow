@@ -10,6 +10,7 @@ import CallButton from '../engage/CallButton';
 import { ContactedDialog } from '../engage/shared';
 import LeadDetailsForm from './LeadDetailsForm';
 import './LeadDetailPanel.css';
+import { asArray } from '../../utils/asArray';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
@@ -88,7 +89,7 @@ const LeadDetailPanel = ({ lead: rawLead, onClose, onLeadUpdated, onLeadDeleted 
       const r = await authFetch(`${API}/api/pipelines`);
       if (r.ok) {
         const data = await r.json();
-        setPipelines(data);
+        setPipelines(asArray(data));
         if (lead?.pipeline_id) setSelectedPipelineId(lead.pipeline_id);
       }
     } catch {/* silent */}
@@ -97,7 +98,7 @@ const LeadDetailPanel = ({ lead: rawLead, onClose, onLeadUpdated, onLeadDeleted 
   const fetchStages = async (pipelineId) => {
     try {
       const r = await authFetch(`${API}/api/stages/${pipelineId}`);
-      if (r.ok) setStages(await r.json());
+      if (r.ok) setStages(asArray(await r.json()));
     } catch {/* silent */}
   };
 

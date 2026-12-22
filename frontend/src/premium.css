@@ -108,3 +108,11 @@ input[type="date"], input[type="datetime-local"], input[type="search"], input[ty
 .camp-empty { display: flex; flex-direction: column; align-items: center; text-align: center; }
 /* Sliders, progress and other native controls use the accent */
 input[type="range"], progress { accent-color: var(--app-accent); }
+
+/* ── Hidden scrollbars: sidebar and main page still scroll (wheel, trackpad, touch, keyboard) ── */
+.sb-nav, .main-viewport,
+[data-theme="dark"] .main-viewport, [data-theme="light"] .main-viewport {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sb-nav::-webkit-scrollbar, .main-viewport::-webkit-scrollbar { display: none; width: 0; height: 0; }

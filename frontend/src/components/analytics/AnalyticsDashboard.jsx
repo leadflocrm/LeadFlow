@@ -11,6 +11,7 @@ import './AnalyticsDashboard.css';
 import { useReducedMotion } from '../../utils/motion';
 import { useMoney } from '../../utils/money';
 import { tooltipStyle, axisTick, gridStroke } from '../../utils/chartStyle';
+import { asArray } from '../../utils/asArray';
 
 const AnalyticsDashboard = () => {
   const reduceMotion = useReducedMotion();
@@ -35,8 +36,8 @@ const AnalyticsDashboard = () => {
       ]);
 
       if (sumRes.ok) setSummary(await sumRes.json());
-      if (srcRes.ok) setSources(await srcRes.json());
-      if (perfRes.ok) setPerformance(await perfRes.json());
+      if (srcRes.ok) setSources(asArray(await srcRes.json()));
+      if (perfRes.ok) setPerformance(asArray(await perfRes.json()));
     } catch (e) {
       console.error(e);
     } finally {

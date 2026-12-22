@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../supabaseClient';
 import { API, timeAgo } from '../engage/utils';
 import '../engage/engage.css';
+import { asArray } from '../../utils/asArray';
 
 const URGENT = ['sla_breach', 'sla_escalation'];
 
@@ -22,7 +23,7 @@ const NotificationBell = () => {
   useEffect(() => {
     if (!user?.id) return undefined;
     let alive = true;
-    const run = () => load().then(r => { if (alive && r.ok) { setItems(r.data.items); setUnread(r.data.unread); } });
+    const run = () => load().then(r => { if (alive && r.ok) { setItems(asArray(r.data?.items)); setUnread(Number(r.data?.unread) || 0); } });
     run();
     const poll = setInterval(run, 120000);
     const channel = supabase

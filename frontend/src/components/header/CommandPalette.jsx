@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { visibleNav, HELP } from '../layout/navConfig';
 import { API } from '../engage/utils';
 import './CommandPalette.css';
+import { asArray } from '../../utils/asArray';
 
 // ⌘K / Ctrl+K: jump to any page or find a lead by name, phone or email.
 const CommandPalette = ({ open, onClose }) => {
@@ -25,7 +26,7 @@ const CommandPalette = ({ open, onClose }) => {
   useEffect(() => {
     if (!open || leads) return undefined;
     let alive = true;
-    authFetch(`${API}/api/leads`).then(r => { if (alive) setLeads(r.ok ? r.data : []); });
+    authFetch(`${API}/api/leads`).then(r => { if (alive) setLeads(r.ok ? asArray(r.data) : []); });
     return () => { alive = false; };
   }, [open, leads, authFetch]);
 

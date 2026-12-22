@@ -5,6 +5,7 @@ import { supabase } from '../../supabaseClient';
 import { MessagesSquare, Search, X, Building2, Lock, CheckCheck, AlertTriangle, Sparkles, SendHorizontal, Smartphone, Zap } from 'lucide-react';
 import { useMoney } from '../../utils/money';
 import './Chat.css';
+import { asArray } from '../../utils/asArray';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
@@ -83,8 +84,7 @@ const Chat = () => {
   const fetchLeads = async () => {
     try {
       const r = await authFetch(`${API}/api/leads`);
-      const data = await r.json();
-      setLeads(data);
+      setLeads(r.ok ? asArray(await r.json()) : []);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   };
@@ -94,7 +94,7 @@ const Chat = () => {
       const r = await authFetch(`${API}/api/auth/users`);
       if (r.ok) {
         const data = await r.json();
-        setAvailableUsers(data);
+        setAvailableUsers(asArray(data));
       }
     } catch (err) { console.error(err); }
   };

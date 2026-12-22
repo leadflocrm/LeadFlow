@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { Plus, Rocket, Activity, Users, FilePen, Search, SearchX, LayoutGrid, List, ArrowRight, Megaphone } from 'lucide-react';
 import './Campaign.css';
 import './workspace.css';
+import { asArray } from '../../utils/asArray';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
@@ -85,7 +86,7 @@ const Campaign = () => {
       setLoading(true);
       const r = await authFetch(`${API}/api/campaigns`);
       const d = await r.json();
-      if (r.ok) setCampaigns(d);
+      if (r.ok) setCampaigns(asArray(d));
     } catch (e) {
       console.error('Failed to load campaigns', e);
     } finally {
