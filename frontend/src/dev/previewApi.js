@@ -125,6 +125,7 @@ const AD_SETUP = () => {
 };
 
 const ROUTES = [
+  [/\/api\/leads\/lead-[^/]+$/, (_b, _q, path) => { const l = LEADS.find(x => path.endsWith(x.id)) || LEADS[0]; return { ...l, notes: 'Wants a 2BHK near the metro. Call after 6 pm.', crmCampaignId: 'cp1' }; }],
   [/\/api\/meta\/ads\/setup$/, AD_SETUP],
   [/\/api\/meta\/ads\/forms$/, () => [{ id: '11', name: 'Diwali Offer Form', importing: true }, { id: '12', name: 'Villa Enquiry', importing: false }]],
   [/\/api\/meta\/ads\/search$/, (_b, q) => (q.get('kind') === 'interests'
@@ -230,7 +231,7 @@ export async function previewFetch(url, opts = {}) {
   let data;
   if (method === 'GET' || /\/(quote|enroll|estimate)$/.test(path)) {
     const hit = ROUTES.find(([re]) => re.test(path));
-    data = hit ? hit[1](body, new URLSearchParams(query)) : [];
+    data = hit ? hit[1](body, new URLSearchParams(query), path) : [];
     if (/\/enroll$/.test(path)) data = { leads: 42, withPhone: 40, withEmail: 31, whatsapp: { perStep: [{ step: 'welcome_offer', total: 0.48 }], total: 0.48, currency: 'USD' }, message: 'Added 42 leads.' };
     if (/\/estimate$/.test(path)) data = { category: 'marketing', messages: 96, invalidPhones: 2, lines: [], total: 1.15, currency: 'USD' };
   } else {

@@ -244,3 +244,20 @@
 
 /* Timeline icons follow the accent */
 .timeline-icon { background: var(--app-accent2); color: var(--app-accent); border: 1px solid color-mix(in srgb, var(--app-accent) 25%, transparent); }
+
+/* Details tab: edit form */
+.lead-form { display: flex; flex-direction: column; gap: 16px; }
+.lead-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lead-span { grid-column: 1 / -1; }
+.lead-field { display: flex; flex-direction: column; gap: 5px; }
+.lead-field > span { font-size: .72rem; font-weight: 600; color: var(--app-muted); text-transform: uppercase; letter-spacing: .04em; }
+.lead-field input, .lead-field select, .lead-field textarea {
+  width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 8px; font: inherit; font-size: .875rem;
+  background: var(--app-bg); color: var(--app-text); border: 1px solid var(--app-border);
+}
+.lead-field textarea { resize: vertical; }
+.lead-field input:focus, .lead-field select:focus, .lead-field textarea:focus { outline: none; border-color: var(--app-accent); }
+.lead-form-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lead-form-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.lead-delete { color: var(--app-red) !important; }
+@media (max-width: 560px) { .lead-form-grid { grid-template-columns: 1fr; } }

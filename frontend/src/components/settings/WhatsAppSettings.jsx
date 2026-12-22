@@ -27,7 +27,10 @@ const WhatsAppSettings = () => {
   const save = async () => {
     setBusy(true); setMsg(null);
     try {
-      const r = await authFetch(`${API}/api/settings/whatsapp`, { method: 'POST', body: JSON.stringify(cfg) });
+      // Filling in the connection details and saving turns the service on.
+      const filled = !!(cfg.phoneNumberId?.trim() && (cfg.whatsappApiKey || cfg.hasToken));
+      const body = { ...cfg, whatsappEnabled: cfg.whatsappEnabled || filled };
+      const r = await authFetch(`${API}/api/settings/whatsapp`, { method: 'POST', body: JSON.stringify(body) });
       if (r.ok) {
         const who = r.data.number ? ` Connected number: ${r.data.number}${r.data.verifiedName ? ` (${r.data.verifiedName})` : ''}.` : '';
         setMsg({ ok: true, text: `Saved.${who}` });
@@ -47,7 +50,6 @@ const WhatsAppSettings = () => {
 
   const webhookUrl = `${API}/webhook/whatsapp`;
   const copy = (v) => navigator.clipboard?.writeText(v);
-  const off = !cfg.whatsappEnabled;
 
   return (
     <div className="whatsapp-container">
@@ -65,13 +67,17 @@ const WhatsAppSettings = () => {
         </div>
       </div>
 
+      <p className="whatsapp-hint" style={{ margin: 0 }}>
+        Optional. Without the API you can still message leads from your own WhatsApp: open a campaign → WhatsApp tab → “Send from your WhatsApp”.
+      </p>
+
       <div className="whatsapp-toggle-card">
         <div>
           <h4 className="whatsapp-card-title">Enable WhatsApp Service</h4>
           <p className="whatsapp-card-subtitle">Lets the team message leads and receive replies in Chat.</p>
         </div>
         <button className={`whatsapp-toggle-switch ${cfg.whatsappEnabled ? 'active' : ''}`}
-          onClick={() => setCfg({ ...cfg, whatsappEnabled: !cfg.whatsappEnabled })} aria-label="Toggle WhatsApp">
+          onClick={() => setCfg({ ...cfg, whatsappEnabled: !cfg.whatsappEnabled })} aria-label="Toggle WhatsApp" role="switch" aria-checked={cfg.whatsappEnabled}>
           <span className="whatsapp-toggle-thumb" />
         </button>
       </div>
@@ -81,7 +87,7 @@ const WhatsAppSettings = () => {
           <label className="whatsapp-label">Permanent Access Token</label>
           <input type="password" className="whatsapp-input" autoComplete="new-password"
             placeholder={cfg.hasToken ? '•••••••• (saved — enter a new one to replace)' : 'EAAG…'}
-            value={cfg.whatsappApiKey} onChange={e => setCfg({ ...cfg, whatsappApiKey: e.target.value })} disabled={off} />
+            value={cfg.whatsappApiKey} onChange={e => setCfg({ ...cfg, whatsappApiKey: e.target.value })} />
           <p className="whatsapp-hint">Create a System User in Meta Business Settings and generate a token with whatsapp_business_messaging and whatsapp_business_management.</p>
         </div>
 
@@ -89,12 +95,12 @@ const WhatsAppSettings = () => {
           <div className="whatsapp-field">
             <label className="whatsapp-label">Phone Number ID</label>
             <input type="text" className="whatsapp-input" placeholder="123456789012345"
-              value={cfg.phoneNumberId || ''} onChange={e => setCfg({ ...cfg, phoneNumberId: e.target.value })} disabled={off} />
+              value={cfg.phoneNumberId || ''} onChange={e => setCfg({ ...cfg, phoneNumberId: e.target.value })} />
           </div>
           <div className="whatsapp-field">
             <label className="whatsapp-label">WhatsApp Business Account ID</label>
             <input type="text" className="whatsapp-input" placeholder="987654321098765"
-              value={cfg.bizAccountId || ''} onChange={e => setCfg({ ...cfg, bizAccountId: e.target.value })} disabled={off} />
+              value={cfg.bizAccountId || ''} onChange={e => setCfg({ ...cfg, bizAccountId: e.target.value })} />
           </div>
         </div>
 

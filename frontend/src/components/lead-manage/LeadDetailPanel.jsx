@@ -8,6 +8,7 @@ import LeadCalls from './LeadCalls';
 import { CheckCircle2, Mail, MessageCircle, Sparkles, UserCheck, Send, Target, TrendingUp, MessagesSquare, MapPin } from 'lucide-react';
 import CallButton from '../engage/CallButton';
 import { ContactedDialog } from '../engage/shared';
+import LeadDetailsForm from './LeadDetailsForm';
 import './LeadDetailPanel.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -39,11 +40,13 @@ const LeadTimeline = ({ activities }) => {
   );
 };
 
-const LeadDetailPanel = ({ lead, onClose, onLeadUpdated }) => {
+// The list hands leads over with `_id`; some callers use `id`. Accept both.
+const LeadDetailPanel = ({ lead: rawLead, onClose, onLeadUpdated, onLeadDeleted }) => {
+  const lead = rawLead ? { ...rawLead, id: rawLead.id || rawLead._id } : rawLead;
   const { authFetch } = useAuth();
   const [activities, setActivities] = useState([]);
   const [conversations, setConversations] = useState([]);
-  const [activeTab, setActiveTab] = useState('timeline');
+  const [activeTab, setActiveTab] = useState('details');
   const [logging, setLogging] = useState(false);
   const [callsKey, setCallsKey] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -58,7 +61,9 @@ const LeadDetailPanel = ({ lead, onClose, onLeadUpdated }) => {
       fetchData();
       fetchPipelines();
     }
-  }, [lead]);
+    // Refetch only when a different lead is opened (lead is rebuilt every render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead?.id]);
 
   useEffect(() => {
     if (selectedPipelineId) fetchStages(selectedPipelineId);
@@ -153,6 +158,9 @@ const LeadDetailPanel = ({ lead, onClose, onLeadUpdated }) => {
         )}
 
         <div className="panel-tabs">
+          <button className={`tab-btn ${activeTab === 'details' ? 'active' : ''}`} onClick={() => setActiveTab('details')}>
+            Details
+          </button>
           <button className={`tab-btn ${activeTab === 'timeline' ? 'active' : ''}`} onClick={() => setActiveTab('timeline')}>
             Activity
           </button>
@@ -171,7 +179,10 @@ const LeadDetailPanel = ({ lead, onClose, onLeadUpdated }) => {
         </div>
 
         <div className="panel-body">
-          {loading ? <div className="loading-state">Loading details…</div> : (
+          {activeTab === 'details' ? (
+            <LeadDetailsForm leadId={lead.id} onSaved={(u) => onLeadUpdated?.(u)}
+              onDeleted={(id) => { onLeadDeleted ? onLeadDeleted(id) : onLeadUpdated?.({ id, _erased: true }); onClose(); }} />
+          ) : loading ? <div className="loading-state">Loading details…</div> : (
             <>
               {activeTab === 'timeline' && <><LeadCalls leadId={lead.id} refreshKey={callsKey} /><LeadTimeline activities={activities} /></>}
               {activeTab === 'tasks' && <><LeadTasks lead={lead} /><LeadSequences lead={lead} /></>}

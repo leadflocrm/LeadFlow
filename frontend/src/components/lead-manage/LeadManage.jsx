@@ -4,6 +4,8 @@ import { AlertTriangle, Flame, Send, ArrowRight, Upload, X, FileText } from 'luc
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import LeadDetailPanel from './LeadDetailPanel';
+import ConfirmDialog from '../ui/ConfirmDialog';
+import { toListLead } from '../../utils/leadShape';
 import MobileLeadList from './MobileLeadList';
 import { useIsPhone } from '../../utils/media';
 import './LeadManage.css';
@@ -279,6 +281,13 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
   // Bulk selection (admin)
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [bulkAgent, setBulkAgent] = useState('');
+  const [bulkCampaign, setBulkCampaign] = useState('');
+  const [campaigns, setCampaigns] = useState([]);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  useEffect(() => {
+    if (!isAdmin || campaignId) return;
+    authFetch(`${API}/api/campaigns`).then(r => { if (r.ok) setCampaigns(r.data || []); });
+  }, [authFetch, isAdmin, campaignId]);
 
   const [newLead, setNewLead] = useState({ name: '', email: '', phone: '', companyName: '', source: 'Manual', status: 'New', dealValue: 0, assignedTo: '' });
 
@@ -353,6 +362,34 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
       }
     } catch (e) { console.error(e); }
     finally { setSyncing(false); }
+  };
+
+  const handleBulkCampaign = async () => {
+    const leadIds = [...selectedIds];
+    const camp = campaigns.find(c => c.id === bulkCampaign);
+    if (!leadIds.length || !camp) return;
+    setSyncing(true);
+    try {
+      const r = await authFetch(`${API}/api/campaigns/${camp.id}/leads`, { method: 'POST', body: JSON.stringify({ leadIds }) });
+      if (r.ok) {
+        setLeads(prev => prev.map(l => (leadIds.includes(l.id || l._id) ? { ...l, crmCampaignId: camp.id } : l)));
+        clearSelection(); setBulkCampaign('');
+        toast.success(`${r.data.added} lead${r.data.added === 1 ? '' : 's'} added to "${camp.name}".`);
+      } else await reportFailure(r, 'Could not add the leads to the campaign.');
+    } finally { setSyncing(false); }
+  };
+
+  const handleBulkDelete = async () => {
+    setConfirmBulkDelete(false);
+    const leadIds = [...selectedIds];
+    setSyncing(true);
+    try {
+      const r = await authFetch(`${API}/api/leads/bulk-delete`, { method: 'POST', body: JSON.stringify({ leadIds }) });
+      if (r.ok) {
+        setLeads(prev => prev.filter(l => !leadIds.includes(l.id || l._id)));
+        clearSelection(); toast.success(r.data.message); onChanged?.();
+      } else await reportFailure(r, 'Could not delete the leads.');
+    } finally { setSyncing(false); }
   };
 
   const handleRemoveFromCampaign = async () => {
@@ -496,6 +533,11 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
             <option value="Unassigned">Unassigned</option>
           </select>
         </div>
+        {isAdmin && !isPhone && view === 'kanban' && (
+          <button className="lm-btn-secondary" onClick={() => setView('table')} title="Switch to the table to tick leads and assign, add to a campaign or delete them in bulk">
+            Select leads
+          </button>
+        )}
         <div className="lm-view-switch">
           <button className={`lm-view-btn ${view === 'kanban' ? 'active' : ''}`} onClick={() => setView('kanban')} title="Kanban">
             <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
@@ -518,7 +560,17 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
             <button className="lm-btn-primary" onClick={handleBulkAssign}>
               {bulkAgent ? 'Assign Selected' : 'Unassign Selected'}
             </button>
+            {!campaignId && campaigns.length > 0 && (
+              <>
+                <select value={bulkCampaign} onChange={e => setBulkCampaign(e.target.value)} className="lm-bulk-select">
+                  <option value="">Add to campaign…</option>
+                  {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <button className="lm-btn-primary" onClick={handleBulkCampaign} disabled={!bulkCampaign}>Add to campaign</button>
+              </>
+            )}
             {campaignId && <button className="lm-btn-secondary" onClick={handleRemoveFromCampaign}>Remove from campaign</button>}
+            <button className="lm-btn-secondary" style={{ color: 'var(--app-red)' }} onClick={() => setConfirmBulkDelete(true)}>Delete</button>
             <button className="lm-btn-secondary" onClick={clearSelection}>Clear</button>
           </div>
         </div>
@@ -704,14 +756,22 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
         </div>
       )}
 
+      <ConfirmDialog open={confirmBulkDelete} danger title={`Delete ${selectedIds.size} lead${selectedIds.size === 1 ? '' : 's'}?`} confirmLabel="Delete"
+        message="They and their activity history will be removed. This cannot be undone."
+        onConfirm={handleBulkDelete} onCancel={() => setConfirmBulkDelete(false)} />
+
       {/* ── Lead Detail Panel ── */}
       {(selectedLead || (linkedId && leads.find(l => (l.id || l._id) === linkedId))) && (
         <LeadDetailPanel lead={selectedLead || { ...leads.find(l => (l.id || l._id) === linkedId), id: linkedId }} onClose={() => setSelectedLead(null)}
           onLeadUpdated={(u) => {
             const id = u.id || u._id;
             // Erased leads disappear; other updates merge into the list.
-            setLeads(prev => u._erased ? prev.filter(l => (l.id || l._id) !== id) : prev.map(l => ((l.id || l._id) === id ? { ...l, ...u } : l)));
-          }} />
+            setLeads(prev => u._erased ? prev.filter(l => (l.id || l._id) !== id) : prev.map(l => ((l.id || l._id) === id ? { ...l, ...toListLead(u) } : l)));
+            // Moved out of this campaign → drop it from the campaign's list.
+            if (campaignId && u.crmCampaignId !== undefined && u.crmCampaignId !== campaignId && !u._erased) setLeads(prev => prev.filter(l => (l.id || l._id) !== id));
+            onChanged?.();
+          }}
+          onLeadDeleted={(id) => { setLeads(prev => prev.filter(l => (l.id || l._id) !== id)); onChanged?.(); }} />
       )}
     </div>
   );

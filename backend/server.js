@@ -877,12 +877,23 @@ app.patch('/api/leads/:id', auth, agentOnly, leadAccess, async (req, res) => {
     const leadId = req.params.id;
 
     if (b.name) updatePayload.name = b.name;
-    if (b.email) updatePayload.email = b.email;
+    if (b.email) {
+      if (!isValidEmail(b.email)) return res.status(400).json({ message: 'That email address is not valid.' });
+      updatePayload.email = String(b.email).toLowerCase().trim();
+    }
     if (b.status) updatePayload.status = b.status;
-    if (b.phone) updatePayload.phone = b.phone;
-    if (b.companyName) updatePayload.company_name = b.companyName;
+    // Optional fields can be cleared by sending an empty string.
+    if (b.phone !== undefined) updatePayload.phone = String(b.phone || '').trim() || null;
+    if (b.companyName !== undefined) updatePayload.company_name = String(b.companyName || '').trim() || null;
     if (b.source) updatePayload.source = b.source;
-    if (b.notes) updatePayload.notes = b.notes;
+    if (b.notes !== undefined) updatePayload.notes = String(b.notes || '').slice(0, 10000) || null;
+    if (b.crmCampaignId !== undefined) {
+      if (req.user.role !== 'admin') return res.status(403).json({ message: 'Only admins can move leads between campaigns.' });
+      updatePayload.crm_campaign_id = b.crmCampaignId
+        ? await resolveLeadCampaign(req.user.accountId, { campaignId: b.crmCampaignId })
+        : null;
+      if (b.crmCampaignId && !updatePayload.crm_campaign_id) return res.status(404).json({ message: 'Campaign not found.' });
+    }
     if (b.nextFollowUp) updatePayload.next_follow_up_at = b.nextFollowUp;
     if (b.followUpStatus) updatePayload.follow_up_status = b.followUpStatus;
     if (b.pipeline_id !== undefined) updatePayload.pipeline_id = b.pipeline_id || null;
@@ -1356,6 +1367,41 @@ app.get('/api/leads/export/csv', auth, adminOnly, async (req, res) => {
     res.setHeader('Content-Disposition', 'attachment; filename="leads_export.csv"');
     res.send(csv);
   } catch (e) { res.status(500).json({ message: e.message }); }
+});
+
+// One lead with every field (the detail panel). Defined after /overdue and /export/csv.
+app.get('/api/leads/:id', auth, agentOnly, leadAccess, async (req, res, next) => {
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return next();
+  try {
+    const { data: l, error } = await supabase.from('leads').select('*')
+      .eq('id', req.params.id).eq('account_id', req.user.accountId).maybeSingle();
+    if (error) throw error;
+    if (!l) return res.status(404).json({ message: 'Lead not found.' });
+    const names = await resolveAgentNames(req.user.accountId, [l.assigned_to]);
+    res.json({
+      ...l, _id: l.id, companyName: l.company_name, dealValue: l.deal_value, crmCampaignId: l.crm_campaign_id,
+      assigned_to_name: l.assigned_to ? names[l.assigned_to] || 'Unknown' : null,
+    });
+  } catch (e) { res.status(500).json({ message: safeError(e) }); }
+});
+
+// Bulk delete (admin). Body: { leadIds: [...] }
+app.post('/api/leads/bulk-delete', auth, adminOnly, async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body.leadIds) ? req.body.leadIds.filter(x => /^[0-9a-f-]{36}$/i.test(x)) : [];
+    if (!ids.length) return res.status(400).json({ message: 'Choose at least one lead.' });
+    let deleted = 0;
+    const touched = new Set();
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await supabase.from('leads').delete()
+        .eq('account_id', req.user.accountId).in('id', ids.slice(i, i + 200)).select('id, assigned_to');
+      if (error) throw error;
+      deleted += data?.length || 0;
+      (data || []).forEach(l => l.assigned_to && touched.add(l.assigned_to));
+    }
+    await Promise.all([...touched].map(u => recomputeAgentPerformance(req.user.accountId, u)));
+    res.json({ deleted, message: `${deleted} lead${deleted === 1 ? '' : 's'} deleted.` });
+  } catch (e) { res.status(500).json({ message: safeError(e) }); }
 });
 
 // ─── Campaigns: see routes/campaigns.js ─────────────────────────────────────
