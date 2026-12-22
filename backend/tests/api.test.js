@@ -70,6 +70,7 @@ describe('API access control', () => {
     expect((await request(app).patch('/api/auth/users/x').send({ isActive: false })).status).toBe(401);
     expect((await request(app).delete('/api/auth/users/x')).status).toBe(401);
     expect((await request(app).post('/api/leads/bulk').send({ leads: [] })).status).toBe(401);
+    expect((await request(app).post('/api/whatsapp/disconnect')).status).toBe(401);
     expect((await request(app).post('/api/auth/login').send({ email: 'e@x.co', password: 'nope' })).status).toBeGreaterThanOrEqual(400);
   });
   it('platform API rejects missing and wrong keys', async () => {

@@ -79,6 +79,19 @@ export default function whatsappRoutes({ upload }) {
   });
 
   // ─── Templates ─────────────────────────────────────────────────────────────
+  // Remove the stored credentials and synced templates. Conversations already received stay.
+  router.post('/api/whatsapp/disconnect', auth, adminOnly, async (req, res) => {
+    try {
+      const { error } = await supabase.from('settings').update({
+        whatsapp_enabled: false, whatsapp_api_key: null, whatsapp_phone_number_id: null, whatsapp_waba_id: null,
+        updated_at: new Date().toISOString(),
+      }).eq('account_id', req.user.accountId);
+      if (error) throw error;
+      await supabase.from('whatsapp_templates').delete().eq('account_id', req.user.accountId);
+      res.json({ message: 'WhatsApp disconnected. The access token and IDs were deleted.' });
+    } catch (e) { res.status(500).json({ message: safe(e) }); }
+  });
+
   router.post('/api/whatsapp/templates/sync', auth, adminOnly, async (req, res) => {
     try {
       const cfg = await getWhatsAppConfig(req.user.accountId);

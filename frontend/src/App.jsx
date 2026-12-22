@@ -39,6 +39,7 @@ const PlatformAdmin = lazy(() => import('./components/platform/PlatformAdmin'));
 const LicenseBlocked = lazy(() => import('./components/LicenseBlocked'));
 const Terms = lazy(() => import('./components/legal/Terms'));
 const Privacy = lazy(() => import('./components/legal/Privacy'));
+const DataDeletion = lazy(() => import('./components/legal/DataDeletion'));
 
 const PageLoader = () => (
   <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -61,7 +62,9 @@ function App() {
           <Route path="/license-blocked" element={<LicenseBlocked />} />
           <Route path="/platform" element={<PlatformAdmin />} />
           <Route path="/terms" element={<Terms />} />
-          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/privacy-policy" element={<Privacy />} />
+          <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
+          <Route path="/data-deletion" element={<DataDeletion />} />
 
           {/* Protected Dashboard — all roles */}
           <Route path="/app" element={

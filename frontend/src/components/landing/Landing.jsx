@@ -117,7 +117,8 @@ const Landing = () => {
               <h4>Company</h4>
               <a href={`mailto:${BRAND.supportEmail}`}>Contact</a>
               <Link to="/terms">Terms of Service</Link>
-              <Link to="/privacy">Privacy Policy</Link>
+              <Link to="/privacy-policy">Privacy Policy</Link>
+              <Link to="/data-deletion">Data Deletion</Link>
             </div>
           </div>
         </div>

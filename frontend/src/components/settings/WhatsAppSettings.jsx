@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Smartphone, Book, Save, RefreshCw, Copy } from 'lucide-react';
+import { Smartphone, Book, Save, RefreshCw, Copy, Unplug } from 'lucide-react';
+import ConfirmDialog from '../ui/ConfirmDialog';
 import './WhatsAppSettings.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
@@ -14,6 +15,7 @@ const WhatsAppSettings = () => {
   const [msg, setMsg] = useState(null); // { ok, text }
   const [busy, setBusy] = useState(false);
   const [templates, setTemplates] = useState([]);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
 
   const load = useCallback(async () => {
     const r = await authFetch(`${API}/api/settings/whatsapp`);
@@ -45,6 +47,19 @@ const WhatsAppSettings = () => {
       const r = await authFetch(`${API}/api/whatsapp/templates/sync`, { method: 'POST' });
       setMsg(r.ok ? { ok: true, text: `Synced ${r.data.synced} templates.` } : { ok: false, text: r.data?.message || 'Sync failed.' });
       if (r.ok) load();
+    } finally { setBusy(false); }
+  };
+
+  const disconnect = async () => {
+    setConfirmDisconnect(false);
+    setBusy(true); setMsg(null);
+    try {
+      const r = await authFetch(`${API}/api/whatsapp/disconnect`, { method: 'POST' });
+      setMsg({ ok: r.ok, text: r.data?.message || (r.ok ? 'Disconnected.' : 'Could not disconnect.') });
+      if (r.ok) {
+        setCfg(p => ({ ...p, whatsappEnabled: false, connected: false, hasToken: false, whatsappApiKey: '', phoneNumberId: '', bizAccountId: '' }));
+        setTemplates([]);
+      }
     } finally { setBusy(false); }
   };
 
@@ -141,10 +156,18 @@ const WhatsAppSettings = () => {
       </div>
 
       <div className="whatsapp-footer">
+        {(cfg.hasToken || cfg.phoneNumberId) && (
+          <button className="whatsapp-disconnect-btn" onClick={() => setConfirmDisconnect(true)} disabled={busy}>
+            <Unplug size={16} /> Disconnect
+          </button>
+        )}
         <button className="whatsapp-save-btn" onClick={save} disabled={busy}>
           <Save size={16} /> {busy ? 'Working…' : 'Save Changes'}
         </button>
       </div>
+      <ConfirmDialog open={confirmDisconnect} danger title="Disconnect WhatsApp?" confirmLabel="Disconnect"
+        message="The access token, Phone Number ID, Business Account ID and synced templates will be deleted. Conversations already received stay in Chat."
+        onConfirm={disconnect} onCancel={() => setConfirmDisconnect(false)} />
     </div>
   );
 };

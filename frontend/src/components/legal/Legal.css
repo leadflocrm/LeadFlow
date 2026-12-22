@@ -8,7 +8,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 820px;
+  gap: 16px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 20px 24px;
 }
@@ -20,30 +21,44 @@
 
 .legal-nav-links {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
 }
 
 .legal-nav-links a {
   color: #94a3b8;
   text-decoration: none;
   font-size: 14px;
+  white-space: nowrap;
 }
 
-.legal-nav-links a:hover {
+.legal-nav-links a:hover,
+.legal-nav-links a.active {
   color: #f1f5f9;
 }
 
+.legal-nav-links .legal-login {
+  padding: 6px 14px;
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  border-radius: 8px;
+  color: #c4b5fd;
+}
+
 .legal-body {
-  max-width: 820px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 24px 24px 80px;
   line-height: 1.7;
   font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .legal-body h1 {
   color: #f1f5f9;
   font-size: 34px;
+  line-height: 1.2;
   margin: 0 0 4px;
 }
 
@@ -53,11 +68,18 @@
   margin: 36px 0 8px;
 }
 
+.legal-body h3 {
+  color: #e2e8f0;
+  font-size: 16px;
+  margin: 22px 0 6px;
+}
+
 .legal-body a {
   color: #a78bfa;
 }
 
-.legal-body ul {
+.legal-body ul,
+.legal-body ol {
   padding-left: 22px;
 }
 
@@ -65,14 +87,138 @@
   margin: 4px 0;
 }
 
-.legal-body hr {
-  border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  margin: 40px 0 16px;
+.legal-body code {
+  font-size: 13px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
 }
 
 .legal-updated {
   color: #64748b;
   font-size: 13px;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
+
+.legal-intro {
+  font-size: 16px;
+  color: #e2e8f0;
+}
+
+.legal-toc {
+  margin: 20px 0 8px;
+  padding: 16px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.legal-toc ol {
+  margin: 0;
+  columns: 2;
+  column-gap: 32px;
+}
+
+.legal-toc a {
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.legal-toc a:hover {
+  color: #a78bfa;
+}
+
+.legal-callout {
+  margin: 20px 0;
+  padding: 16px 20px;
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: 12px;
+  background: rgba(124, 58, 237, 0.08);
+}
+
+.legal-callout p:first-child { margin-top: 0; }
+.legal-callout p:last-child { margin-bottom: 0; }
+
+.legal-table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+.legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.legal-table th,
+.legal-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.legal-table th {
+  color: #f1f5f9;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.legal-table tr:last-child td { border-bottom: none; }
+
+.legal-table td:first-child {
+  white-space: nowrap;
+  color: #e2e8f0;
+}
+
+.legal-contact {
+  margin-top: 48px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.legal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 28px;
+  font-size: 13px;
+}
+
+.legal-footer a {
+  color: #64748b;
+  text-decoration: none;
+}
+
+.legal-footer a:hover { color: #cbd5e1; }
+
+@media (max-width: 640px) {
+  .legal-nav {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+  }
+  .legal-nav-links {
+    justify-content: flex-start;
+    gap: 8px 16px;
+  }
+  .legal-body {
+    padding: 12px 16px 56px;
+    font-size: 15px;
+  }
+  .legal-body h1 { font-size: 26px; }
+  .legal-body h2 { font-size: 18px; margin-top: 30px; }
+  .legal-toc ol { columns: 1; }
+  .legal-table td:first-child { white-space: normal; }
+}
+
+/* The app's global reset removes list markers; legal text needs them. */
+.legal-body ul { list-style: disc; }
+.legal-body ol { list-style: decimal; }
+.legal-body ul ul { list-style: circle; margin-top: 4px; }
+.legal-toc li { margin: 0 0 6px; break-inside: avoid; }
+.legal-toc li::marker { color: #64748b; }

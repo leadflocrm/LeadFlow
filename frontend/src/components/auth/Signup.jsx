@@ -220,7 +220,7 @@ const Signup = () => {
             <p style={{ fontSize: 12.5, lineHeight: 1.6, color: 'var(--app-muted)', textAlign: 'center', margin: '4px 0 0' }}>
               By creating an account you agree to the{' '}
               <Link to="/terms" target="_blank" className="signup-link">Terms of Service</Link> and{' '}
-              <Link to="/privacy" target="_blank" className="signup-link">Privacy Policy</Link>.
+              <Link to="/privacy-policy" target="_blank" className="signup-link">Privacy Policy</Link>.
             </p>
           )}
           
