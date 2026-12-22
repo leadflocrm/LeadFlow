@@ -76,7 +76,31 @@ const rate = (s) => {
   return min > 0.05 ? Math.round(s.sent / min) : null;
 };
 
-export const SendRow = ({ send, onAction, isAdmin, children }) => {
+// Who a send failed for and why, loaded when asked.
+const Failures = ({ sendId }) => {
+  const { authFetch } = useAuth();
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(() => {
+    authFetch(`${API}/api/campaign-sends/${sendId}/failures`).then(r => (r.ok ? setRows(r.data) : setErr(r.data?.message || 'Could not load the failures.')));
+  }, [authFetch, sendId]);
+  if (err) return <div className="cw-send-err">{err}</div>;
+  if (!rows) return <div className="cw-send-meta">Loading…</div>;
+  if (!rows.length) return <div className="cw-send-meta">No failures left: every lead was reached on a later try.</div>;
+  return (
+    <div className="cw-failures">
+      {rows.map(r => (
+        <div key={r.leadId} className="cw-failure">
+          <span><b>{r.name}</b>{r.contact ? ` · ${r.contact}` : ''}</span>
+          <em>{r.error}</em>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const SendRow = ({ send, onAction, onContinue, isAdmin, children }) => {
+  const [showFailures, setShowFailures] = useState(false);
   const done = send.sent + send.failed + send.skipped;
   const pct = (n) => `${send.total ? (n / send.total) * 100 : 0}%`;
   const perMin = rate(send);
@@ -86,6 +110,8 @@ export const SendRow = ({ send, onAction, isAdmin, children }) => {
         <span className={`cw-pill ${send.status}`}>{send.status === 'open' ? 'in progress' : send.status}</span>
         <span className="cw-send-title" title={send.subject || send.content}>{send.subject || send.content || CHANNEL_LABEL[send.channel]}</span>
         <span className="cw-send-meta">{CHANNEL_LABEL[send.channel]} · {fmt(send.created_at)}</span>
+        {send.status === 'open' && onContinue && <button className="cw-btn cw-btn-primary" onClick={() => onContinue(send)}>Continue sending</button>}
+        {isAdmin && send.status === 'open' && <button className="cw-btn" onClick={() => onAction('cancel', send)}>Close queue</button>}
         {isAdmin && ACTIVE.includes(send.status) && <button className="cw-btn" onClick={() => onAction('cancel', send)}>Stop</button>}
         {isAdmin && ['interrupted', 'failed', 'cancelled'].includes(send.status) && ['email', 'whatsapp_api'].includes(send.channel)
           && done < send.total && <button className="cw-btn" onClick={() => onAction('resume', send)}>Resume</button>}
@@ -102,28 +128,37 @@ export const SendRow = ({ send, onAction, isAdmin, children }) => {
         {perMin && ACTIVE.includes(send.status) ? ` · ~${perMin}/min` : ''}
         {perMin && send.status === 'done' ? ` · averaged ${perMin}/min` : ''}
       </div>
-      {send.last_error && <div className="cw-send-err">{send.last_error}</div>}
+      {send.last_error && <div className="cw-send-err">{send.status === 'done' && send.failed ? 'Last error: ' : ''}{send.last_error}</div>}
+      {send.failed > 0 && ['email', 'whatsapp_api'].includes(send.channel) && (
+        <button className="cw-link" onClick={() => setShowFailures(v => !v)}>
+          {showFailures ? 'Hide who failed' : `Who failed (${send.failed.toLocaleString()}) and why`}
+        </button>
+      )}
+      {showFailures && <Failures sendId={send.id} />}
       {children}
     </div>
   );
 };
 
-export const SendHistory = ({ sends, reload, isAdmin, empty = 'Nothing sent yet.' }) => {
+export const SendHistory = ({ sends, reload, isAdmin, empty = 'Nothing sent yet.', onContinue }) => {
   const { authFetch } = useAuth();
   const toast = useToast();
   const act = async (kind, send) => {
-    if (kind === 'cancel' && !window.confirm('Stop this send? Messages already sent stay sent.')) return;
+    const question = send.status === 'open'
+      ? 'Close this queue? Leads not messaged yet stay unmessaged. You can start a new queue any time.'
+      : 'Stop this send? Messages already sent stay sent. You can resume it later.';
+    if (kind === 'cancel' && !window.confirm(question)) return;
     const r = await authFetch(`${API}/api/campaign-sends/${send.id}/${kind}`, { method: 'POST' });
     if (r.ok) toast.success(r.data.message); else toast.error(r.data?.message || 'Failed');
     reload();
   };
   if (!sends.length) return <div className="cw-empty">{empty}</div>;
-  return <div className="cw-sends">{sends.map(s => <SendRow key={s.id} send={s} isAdmin={isAdmin} onAction={act} />)}</div>;
+  return <div className="cw-sends">{sends.map(s => <SendRow key={s.id} send={s} isAdmin={isAdmin} onAction={act} onContinue={onContinue} />)}</div>;
 };
 
 // ─── Hand-sent queue (WhatsApp / SMS without an API) ─────────────────────────
 // Each lead opens prefilled in the person's own app; they press send, then "Sent → next".
-export const ManualQueue = ({ send, channel, onClosed }) => {
+export const ManualQueue = ({ send, channel, onClosed, onBack }) => {
   const { authFetch, isAdmin } = useAuth();
   const toast = useToast();
   const [items, setItems] = useState([]);
@@ -170,14 +205,16 @@ export const ManualQueue = ({ send, channel, onClosed }) => {
   const close = async () => {
     if (!window.confirm('Close this queue? Leads not messaged yet will stay unmessaged.')) return;
     const r = await authFetch(`${API}/api/campaign-sends/${send.id}/cancel`, { method: 'POST' });
-    if (r.ok) onClosed?.();
+    if (r.ok) { toast.success('Queue closed.'); onClosed?.(); } else toast.error(r.data?.message || 'Could not close the queue.');
   };
 
   // Keyboard: Enter opens the chat, then Enter again records it and moves on.
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest('input, textarea, select')) return;
-      if (e.key === 'Enter') { e.preventDefault(); if (opened) markSent(); else open(); }
+      if (e.key === 'Escape') { onBack?.(); return; }
+      // A focused button already handles Enter itself; acting here too would do it twice.
+      if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); if (opened) markSent(); else open(); }
       if (e.key.toLowerCase() === 's') skip();
     };
     window.addEventListener('keydown', onKey);
@@ -204,6 +241,7 @@ export const ManualQueue = ({ send, channel, onClosed }) => {
               <input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} /> Only leads assigned to me
             </label>
           )}
+          {onBack && <button className="cw-btn cw-back" onClick={onBack} title="Leave the queue open and come back later (Esc)">← Back</button>}
           {isAdmin && <button className="cw-btn" onClick={close}>Close queue</button>}
         </div>
       </div>

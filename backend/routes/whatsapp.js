@@ -8,7 +8,7 @@ import { auth } from '../middleware/auth.js';
 import { adminOnly } from '../middleware/role.js';
 import {
   getWhatsAppConfig, isConfigured, verifyCredentials, sendToLead,
-  fetchTemplates, normalizePhone, findLeadByPhone,
+  fetchTemplates, normalizePhone, findLeadByPhone, getTemplate, templatePlan,
 } from '../services/whatsapp.js';
 
 const safe = (e) => (process.env.NODE_ENV === 'production' && !e.status ? 'An unexpected error occurred.' : e.message);
@@ -120,6 +120,20 @@ export default function whatsappRoutes({ upload }) {
         if (error) throw error;
       }
       res.json({ synced: rows.length });
+    } catch (e) { res.status(500).json({ message: safe(e) }); }
+  });
+
+  // What a template needs filled in (header, variables, buttons), read live from Meta.
+  router.post('/api/whatsapp/templates/inspect', auth, adminOnly, async (req, res) => {
+    try {
+      const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+      if (!name) return res.status(400).json({ message: 'Choose a template.' });
+      const cfg = await getWhatsAppConfig(req.user.accountId);
+      if (!isConfigured(cfg)) return res.status(400).json({ message: 'WhatsApp is not connected. Connect it in Settings → WhatsApp.' });
+      let tpl;
+      try { tpl = await getTemplate(cfg, name, typeof req.body.language === 'string' ? req.body.language : null); }
+      catch (e) { return res.status(400).json({ message: `Could not load the template from Meta. ${e.message}` }); }
+      res.json(templatePlan(tpl));
     } catch (e) { res.status(500).json({ message: safe(e) }); }
   });
 

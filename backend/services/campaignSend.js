@@ -1,6 +1,6 @@
 import supabase from '../config/supabaseClient.js';
-import { sendEmailToLead } from './email.js';
-import { sendToLead, normalizePhone } from './whatsapp.js';
+import { sendEmailToLead, renderVars } from './email.js';
+import { sendToLead, normalizePhone, buildTemplateComponents, templatePreview } from './whatsapp.js';
 
 // Background sends for campaigns. A send is a row in campaign_sends; the work runs in
 // this process and writes progress back every couple of seconds, so the page can show
@@ -97,6 +97,8 @@ export async function runPool(leads, deliver, { concurrency = 3, perMinute = 0, 
         if (e.skip) { c.skipped++; continue; }
         c.failed++; consecutive++;
         c.lastError = String(e.message || e).slice(0, 500);
+        // A problem that hits every lead (bad template, expired token): stop now, not after 25.
+        if (e.fatal) { c.aborted = 'fatal'; return; }
         if (consecutive >= MAX_CONSECUTIVE_FAILURES) c.aborted = 'failed';
       }
       if (Date.now() - lastFlush >= flushMs) { lastFlush = Date.now(); await onProgress(c); }
@@ -121,7 +123,7 @@ export async function startSend(sendId) {
       const opts = send.options || {};
       const done = await reachedLeadIds(sendId);
       const all = await campaignLeads(send.account_id, send.campaign_id, {
-        columns: channel === 'email' ? 'id' : 'id, name, phone', filter: opts.filter, channel,
+        columns: channel === 'email' ? 'id' : 'id, name, phone, company_name, source', filter: opts.filter, channel,
       });
       const todo = all.filter(l => !done.has(l.id) && (channel === 'email' || normalizePhone(l.phone)));
       const base = { sent: done.size, skipped: 0 };
@@ -134,11 +136,16 @@ export async function startSend(sendId) {
         ? (lead) => sendEmailToLead(send.account_id, lead.id, {
           subject: send.subject, body: send.content, userId: send.created_by, campaignSendId: sendId, retries: 2,
         })
-        : (lead) => sendToLead(send.account_id, lead,
-          opts.templateName
-            ? { template: { name: opts.templateName, language: opts.language || 'en', params: [lead.name || 'there'] }, campaignSendId: sendId }
-            : { text: send.content, campaignSendId: sendId },
-          send.created_by);
+        : (lead) => {
+          const render = (t) => renderVars(t, lead);
+          const plan = opts.template?.plan;
+          const message = plan
+            ? { template: { name: plan.name, language: plan.language, components: buildTemplateComponents(plan, opts.template.values, render), preview: templatePreview(plan, opts.template.values, render) } }
+            : opts.templateName // sends started before template plans existed
+              ? { template: { name: opts.templateName, language: opts.language || 'en', params: opts.paramCount === 0 ? [] : [lead.name || 'there'] } }
+              : { text: render(send.content) };
+          return sendToLead(send.account_id, lead, { ...message, campaignSendId: sendId }, send.created_by);
+        };
 
       let lastCheck = 0;
       const isCancelled = async () => {
@@ -159,8 +166,9 @@ export async function startSend(sendId) {
       });
       await patchSend(sendId, {
         ...totals(c),
-        status: c.aborted === 'cancelled' ? 'cancelled' : c.aborted === 'failed' ? 'failed' : 'done',
-        last_error: c.aborted === 'failed' ? `Stopped after ${MAX_CONSECUTIVE_FAILURES} failures in a row: ${c.lastError}` : c.lastError,
+        status: c.aborted === 'cancelled' ? 'cancelled' : c.aborted ? 'failed' : 'done',
+        last_error: c.aborted === 'failed' ? `Stopped after ${MAX_CONSECUTIVE_FAILURES} failures in a row: ${c.lastError}`
+          : c.aborted === 'fatal' ? `Stopped: ${c.lastError} Fix this, then press Resume. Leads not tried yet will get it.` : c.lastError,
         finished_at: new Date().toISOString(),
       });
       console.log(`[campaign send] ${sendId} ${send.channel}: sent=${base.sent + c.sent} failed=${c.failed} skipped=${base.skipped + c.skipped}${c.aborted ? ` (${c.aborted})` : ''}`);

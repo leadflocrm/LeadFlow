@@ -18,6 +18,9 @@ const ManualChannel = ({ campaign, team, channel, onCampaignChange }) => {
   const ref = useRef(null);
   const { sends, reload } = useSends(campaign.id, [sendChannel]);
   const open = sends.find(s => s.status === 'open');
+  // "Back" leaves the queue open (others can keep working it) and shows the composer again.
+  const [hiddenId, setHiddenId] = useState(null);
+  const showQueue = open && hiddenId !== open.id;
 
   const start = async () => {
     setBusy(true);
@@ -26,6 +29,7 @@ const ManualChannel = ({ campaign, team, channel, onCampaignChange }) => {
     });
     setBusy(false);
     if (r.ok) {
+      setHiddenId(null);
       reload();
       const key = channel === 'sms' ? 'sms' : 'whatsapp';
       onCampaignChange({ ...campaign, content: { ...campaign.content, [key]: { ...(campaign.content?.[key] || {}), text } } });
@@ -36,8 +40,22 @@ const ManualChannel = ({ campaign, team, channel, onCampaignChange }) => {
 
   return (
     <>
-      {open ? (
-        <ManualQueue send={open} channel={channel} onClosed={reload} />
+      {showQueue ? (
+        <ManualQueue send={open} channel={channel} onClosed={reload} onBack={() => setHiddenId(open.id)} />
+      ) : open && !isAdmin ? (
+        <div className="cw-card">
+          <div className="cw-row" style={{ justifyContent: 'space-between' }}>
+            <span className="cw-hint">A {channel === 'sms' ? 'SMS' : 'WhatsApp'} queue is open for this campaign.</span>
+            <button className="cw-btn cw-btn-primary" onClick={() => setHiddenId(null)}>Continue sending</button>
+          </div>
+        </div>
+      ) : open && isAdmin ? (
+        <div className="cw-card">
+          <div className="cw-row" style={{ justifyContent: 'space-between' }}>
+            <span className="cw-hint">A queue is still open. Continue it, or close it below to start a new one.</span>
+            <button className="cw-btn cw-btn-primary" onClick={() => setHiddenId(null)}>Continue sending</button>
+          </div>
+        </div>
       ) : isAdmin ? (
         <div className="cw-grid-2">
           <div className="cw-card">
@@ -79,7 +97,7 @@ const ManualChannel = ({ campaign, team, channel, onCampaignChange }) => {
 
       <div className="cw-card">
         <h3 className="cw-card-title" style={{ marginBottom: 12 }}>Queues</h3>
-        <SendHistory sends={sends} reload={reload} isAdmin={isAdmin} empty="No messages sent this way yet." />
+        <SendHistory sends={sends} reload={reload} isAdmin={isAdmin} empty="No messages sent this way yet." onContinue={() => setHiddenId(null)} />
       </div>
     </>
   );

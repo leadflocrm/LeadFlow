@@ -4,7 +4,7 @@ import { auth } from '../middleware/auth.js';
 import { adminOnly, agentOnly } from '../middleware/role.js';
 import { leadScopeFilter, employeeVisibility } from '../middleware/leadAccess.js';
 import { renderVars, sendRaw } from '../services/email.js';
-import { getWhatsAppConfig, isConfigured, normalizePhone } from '../services/whatsapp.js';
+import { getWhatsAppConfig, isConfigured, normalizePhone, getTemplate, templatePlan } from '../services/whatsapp.js';
 import { notify } from '../services/notify.js';
 import { clearCampaignCache } from '../services/campaigns.js';
 import {
@@ -354,10 +354,27 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
 
       if (channel === 'email' && (!subject || !content)) return res.status(400).json({ message: 'An email needs a subject and a message.' });
       if (channel === 'whatsapp_api') {
-        if (!isConfigured(await getWhatsAppConfig(req.user.accountId))) return res.status(400).json({ message: 'The WhatsApp Business API is not connected. Use "Send from your WhatsApp" instead.' });
-        options.templateName = str(b.templateName, 200) || null;
-        options.language = str(b.language, 20) || 'en';
-        if (!options.templateName && !content) return res.status(400).json({ message: 'Choose an approved template or write a message.' });
+        const cfg = await getWhatsAppConfig(req.user.accountId);
+        if (!isConfigured(cfg)) return res.status(400).json({ message: 'The WhatsApp Business API is not connected. Connect it in Settings → WhatsApp, or use "Send by hand from your WhatsApp".' });
+        const templateName = str(b.templateName, 200);
+        if (!templateName && !content) return res.status(400).json({ message: 'Choose an approved template or write a message.' });
+        if (templateName) {
+          // Check the template as Meta has it now, so a send never starts that would fail for everyone.
+          let tpl;
+          try { tpl = await getTemplate(cfg, templateName, str(b.language, 20) || null); }
+          catch (e) { return res.status(400).json({ message: `Could not load the template from Meta. ${e.message}` }); }
+          const plan = templatePlan(tpl);
+          if (plan.error) return res.status(400).json({ message: plan.error });
+          const raw = b.variables && typeof b.variables === 'object' ? b.variables : {};
+          const values = Object.fromEntries(plan.vars.map(v => [v.key, str(raw[v.key], 1000)]));
+          const missing = plan.vars.filter(v => !values[v.key]);
+          if (missing.length) return res.status(400).json({ message: `Fill in every template variable: ${missing.map(v => v.label).join(', ')}.` });
+          const media = plan.vars.find(v => v.media);
+          if (media && !/^https:\/\/\S+$/i.test(values[media.key])) return res.status(400).json({ message: `The header ${media.media} must be a public https:// link.` });
+          options.template = { plan, values };
+          options.templateName = plan.name;
+          options.language = plan.language;
+        }
       }
       if (MANUAL.includes(channel) && !content) return res.status(400).json({ message: 'Write the message first.' });
       if (b.perMinute !== undefined && channel === 'email') {
@@ -387,7 +404,7 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       // Keep the latest message as the campaign's saved draft for that channel.
       const draft = channel === 'email' ? { email: { subject, body: content } }
         : channel === 'sms_manual' ? { sms: { text: content } }
-          : { whatsapp: { text: content, templateName: options.templateName || '' } };
+          : { whatsapp: { text: content || (c.content?.whatsapp?.text || ''), templateName: options.templateName || '' } };
       await supabase.from('campaigns').update({ content: { ...(c.content || {}), ...cleanContent(draft) }, updated_at: new Date().toISOString() }).eq('id', c.id);
 
       if (AUTOMATED.includes(channel)) startSend(send.id);
@@ -404,6 +421,29 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
         .order('created_at', { ascending: false }).limit(50);
       if (error) throw error;
       res.json(data || []);
+    } catch (e) { res.status(500).json({ message: safe(e) }); }
+  });
+
+  // Who a send failed for, and why (latest attempt per lead; leads reached since are left out).
+  router.get('/api/campaign-sends/:sid/failures', auth, agentOnly, async (req, res) => {
+    try {
+      const s = await loadSend(req, res);
+      if (!s) return;
+      const { data, error } = await supabase.from('conversations').select('lead_id, status, error, sent_at')
+        .eq('campaign_send_id', s.id).order('sent_at', { ascending: false }).limit(2000);
+      if (error) throw error;
+      const latest = new Map();
+      (data || []).forEach(r => { if (!latest.has(r.lead_id)) latest.set(r.lead_id, r); });
+      const failed = [...latest.values()].filter(r => r.status === 'failed').slice(0, 500);
+      const names = new Map();
+      for (const part of chunks(failed.map(r => r.lead_id))) {
+        const { data: leads } = await supabase.from('leads').select('id, name, phone, email').eq('account_id', req.user.accountId).in('id', part);
+        (leads || []).forEach(l => names.set(l.id, l));
+      }
+      res.json(failed.map(r => ({
+        leadId: r.lead_id, name: names.get(r.lead_id)?.name || 'Deleted lead',
+        contact: names.get(r.lead_id)?.phone || names.get(r.lead_id)?.email || '', error: r.error || 'Unknown error', at: r.sent_at,
+      })));
     } catch (e) { res.status(500).json({ message: safe(e) }); }
   });
 
