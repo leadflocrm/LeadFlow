@@ -28,9 +28,11 @@ export const ToastProvider = ({ children }) => {
     info:    (msg, dur) => show(msg, 'info', dur),
     warning: (msg, dur) => show(msg, 'warning', dur),
   };
+  // Callers use both `const toast = useToast()` and `const { toast } = useToast()`.
+  toast.toast = toast;
 
   return (
-    <ToastContext.Provider value={{ toast }}>
+    <ToastContext.Provider value={toast}>
       {children}
       <div className="toast-stack" role="region" aria-label="Notifications" aria-live="polite">
         {toasts.map(t => {

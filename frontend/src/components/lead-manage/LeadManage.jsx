@@ -228,7 +228,8 @@ const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
   // Show the server's reason (e.g. lead limit reached) when a save is rejected.
   const reportFailure = async (r, fallback) => {
     const body = await r.json().catch(() => ({}));
-    toast.error(body.message || fallback);
+    // Include the server's detail (e.g. a database error) so problems can be diagnosed.
+    toast.error([body.message || fallback, body.error].filter(Boolean).join(': '));
   };
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
