@@ -8,11 +8,13 @@ export const employeeVisibility = async (accountId) => {
   return data?.employee_lead_visibility || 'own';
 };
 
-// Apply the rule to a leads query builder.
-export const scopeLeadsQuery = async (req, query) => {
-  if (req.user.role === 'admin') return query;
-  if ((await employeeVisibility(req.user.accountId)) === 'all') return query;
-  return query.or(`assigned_to.eq.${req.user._id},assigned_to.is.null`);
+// The rule as a PostgREST `or` filter, or null when the user may see every lead.
+// Returns a string, never a query builder: a builder is "thenable", so returning one
+// from an async function RUNS the query there and hands back its result instead.
+export const leadScopeFilter = async (req) => {
+  if (req.user.role === 'admin') return null;
+  if ((await employeeVisibility(req.user.accountId)) === 'all') return null;
+  return `assigned_to.eq.${req.user._id},assigned_to.is.null`;
 };
 
 // Route guard for anything addressing a single lead.

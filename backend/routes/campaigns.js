@@ -2,7 +2,7 @@ import { Router } from 'express';
 import supabase from '../config/supabaseClient.js';
 import { auth } from '../middleware/auth.js';
 import { adminOnly, agentOnly } from '../middleware/role.js';
-import { scopeLeadsQuery, employeeVisibility } from '../middleware/leadAccess.js';
+import { leadScopeFilter, employeeVisibility } from '../middleware/leadAccess.js';
 import { renderVars, sendRaw } from '../services/email.js';
 import { getWhatsAppConfig, isConfigured, normalizePhone } from '../services/whatsapp.js';
 import { notify } from '../services/notify.js';
@@ -14,6 +14,8 @@ import {
 // A campaign is created with just a name. Everything else — details, leads, the team
 // that works them, and every channel — is managed inside it through these routes.
 
+// Sync scope function for campaignLeads from the employee visibility rule.
+const scopeFor = async (req) => { const f = await leadScopeFilter(req); return f ? (q) => q.or(f) : undefined; };
 const safe = (e) => (process.env.NODE_ENV === 'production' && !e.status ? 'An unexpected error occurred.' : e.message);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = ['Draft', 'Active', 'Paused', 'Ended'];
@@ -174,7 +176,7 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       if (!c) return;
       const leads = await campaignLeads(req.user.accountId, c.id, {
         columns: 'id, status, assigned_to, email, phone, email_opt_out, whatsapp_opt_out, deal_value',
-        scope: (q) => scopeLeadsQuery(req, q),
+        scope: await scopeFor(req),
       });
       const byStatus = {};
       const byAgent = {};
@@ -332,7 +334,7 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       if (!channel) return res.status(400).json({ message: 'Unknown channel.' });
       const leads = await campaignLeads(req.user.accountId, c.id, {
         columns: 'id, phone', filter: cleanFilter(req.body.filter), channel,
-        scope: req.user.role === 'admin' ? undefined : (q) => scopeLeadsQuery(req, q),
+        scope: await scopeFor(req),
       });
       res.json({ count: channel === 'email' ? leads.length : leads.filter(l => normalizePhone(l.phone)).length });
     } catch (e) { res.status(500).json({ message: safe(e) }); }
@@ -447,7 +449,7 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       // ?mine=1 → only leads assigned to me, so two people never work the same lead.
       const leads = await campaignLeads(req.user.accountId, s.campaign_id, {
         columns: 'id, name, phone, company_name, source, assigned_to', filter: s.options?.filter, channel: ch,
-        scope: req.query.mine === '1' ? (q) => q.eq('assigned_to', req.user._id) : (q) => scopeLeadsQuery(req, q),
+        scope: req.query.mine === '1' ? (q) => q.eq('assigned_to', req.user._id) : await scopeFor(req),
       });
       const done = await reachedLeadIds(s.id);
       const { data: settings } = await supabase.from('settings').select('company_name').eq('account_id', req.user.accountId).maybeSingle();
@@ -517,7 +519,7 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       if (!c) return;
       const leads = await campaignLeads(req.user.accountId, c.id, {
         columns: 'id, name, phone, email, company_name', channel: 'whatsapp',
-        scope: (q) => scopeLeadsQuery(req, q),
+        scope: await scopeFor(req),
       });
       const name = c.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'campaign';
       res.setHeader('Content-Type', 'text/vcard; charset=utf-8');

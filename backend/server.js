@@ -39,7 +39,7 @@ import privacyRoutes from './routes/privacy.js';
 import fieldSalesRoutes from './routes/fieldSales.js';
 import { syncDueIndiaMart } from './services/portals.js';
 import { auditTrail } from './middleware/audit.js';
-import { leadAccess, scopeLeadsQuery } from './middleware/leadAccess.js';
+import { leadAccess, leadScopeFilter } from './middleware/leadAccess.js';
 import { isSuppressed, emailHash, phoneHash } from './services/privacy.js';
 import { sendToLead as sendWhatsAppToLead } from './services/whatsapp.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
@@ -714,12 +714,14 @@ app.delete('/api/auth/users/:id', auth, adminOnly, async (req, res) => {
 app.get('/api/leads', auth, agentOnly, async (req, res) => {
   try {
     const { source, assignedTo, campaignId, noCampaign } = req.query;
-    const build = async () => {
+    const scope = await leadScopeFilter(req);
+    // Synchronous on purpose: an async function returning the builder would run it early.
+    const build = () => {
       // The service role bypasses RLS, so the account filter must be explicit.
       let query = supabase.from('leads').select('*')
         .eq('account_id', req.user.accountId)
         .order('created_at', { ascending: false }).order('id', { ascending: true });
-      query = await scopeLeadsQuery(req, query);
+      if (scope) query = query.or(scope);
       if (source) query = query.ilike('source', `${source}`);
       if (campaignId) query = query.eq('crm_campaign_id', campaignId);
       else if (noCampaign === '1') query = query.is('crm_campaign_id', null);
@@ -733,7 +735,7 @@ app.get('/api/leads', auth, agentOnly, async (req, res) => {
     // Supabase returns at most 1000 rows per request: page through (up to 20k leads).
     const leads = [];
     for (let from = 0; from < 20000; from += 1000) {
-      const { data, error } = await (await build()).range(from, from + 999);
+      const { data, error } = await build().range(from, from + 999);
       if (error) throw error;
       leads.push(...(data || []));
       if (!data || data.length < 1000) break;

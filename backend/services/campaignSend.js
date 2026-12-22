@@ -45,7 +45,7 @@ export async function campaignLeads(accountId, campaignId, { columns = 'id', fil
     if (channel === 'email') q = q.not('email', 'is', null).eq('email_opt_out', false);
     if (channel === 'whatsapp') q = q.not('phone', 'is', null).eq('whatsapp_opt_out', false);
     if (channel === 'sms') q = q.not('phone', 'is', null);
-    if (scope) q = await scope(q);
+    if (scope) q = scope(q); // must be synchronous (see leadScopeFilter)
     const { data, error } = await q;
     if (error) throw error;
     out.push(...(data || []));
