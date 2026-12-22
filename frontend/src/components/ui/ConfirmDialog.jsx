@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { Trash2, HelpCircle } from 'lucide-react';
+import './ConfirmDialog.css';
 
 /**
  * Usage:
@@ -22,52 +24,27 @@ const ConfirmDialog = ({
   onConfirm,
   onCancel,
 }) => {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onCancel?.(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onCancel]);
+
   if (!open) return null;
+  const Icon = danger ? Trash2 : HelpCircle;
 
   return (
-    <div
-      style={{
-        position: 'fixed', inset: 0, zIndex: 9000,
-        background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
-      onClick={onCancel}
-    >
-      <div
-        style={{
-          background: 'var(--app-surface2)', border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: 16, padding: '2rem', width: '100%', maxWidth: 420, margin: '1rem',
-          animation: 'confirm-in 0.15s ease-out',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div style={{ fontSize: 32, marginBottom: 12 }}>{danger ? '🗑️' : '❓'}</div>
-        <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--app-heading)', marginBottom: 8 }}>{title}</h3>
-        {message && <p style={{ fontSize: 14, color: 'var(--app-muted)', marginBottom: 24, lineHeight: 1.6 }}>{message}</p>}
-
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button
-            onClick={onCancel}
-            style={{
-              background: 'transparent', border: '1px solid rgba(255,255,255,0.1)',
-              color: 'var(--app-muted)', borderRadius: 8, padding: '10px 20px', fontSize: 14, cursor: 'pointer',
-            }}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            onClick={onConfirm}
-            style={{
-              background: danger ? 'var(--app-red)' : 'var(--app-accent)',
-              border: 'none', color: '#fff', borderRadius: 8,
-              padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-            }}
-          >
-            {confirmLabel}
-          </button>
+    <div className="cfd-overlay" onClick={onCancel}>
+      <div className="cfd-box" role="alertdialog" aria-modal="true" aria-labelledby="cfd-title" onClick={e => e.stopPropagation()}>
+        <div className={`cfd-icon${danger ? ' danger' : ''}`}><Icon size={20} /></div>
+        <h3 id="cfd-title" className="cfd-title">{title}</h3>
+        {message && <p className="cfd-msg">{message}</p>}
+        <div className="cfd-actions">
+          <button className="cfd-btn" onClick={onCancel}>{cancelLabel}</button>
+          <button className={`cfd-btn ${danger ? 'danger' : 'primary'}`} onClick={onConfirm} autoFocus>{confirmLabel}</button>
         </div>
       </div>
-      <style>{`@keyframes confirm-in { from{opacity:0;transform:scale(0.96)} to{opacity:1;transform:scale(1)} }`}</style>
     </div>
   );
 };

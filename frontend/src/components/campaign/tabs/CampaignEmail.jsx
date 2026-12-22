@@ -1,233 +1,170 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
-import './CampaignTabs.css';
+import { useToast } from '../../../context/ToastContext';
+import { AudienceFilter, SendHistory, VariableChips } from './shared';
+import { API, renderSample, useSends } from './campaignUtils';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
-
-const STEP_TYPES = [
-  { value: 'email', label: 'Email', icon: '✉️' },
-  { value: 'wait', label: 'Wait (days)', icon: '⏳' },
+const SPEEDS = [
+  { value: 30, label: 'Careful: 30 a minute', hint: 'Free Gmail / Outlook accounts (about 500 a day).' },
+  { value: 120, label: 'Normal: 120 a minute', hint: 'Google Workspace, Zoho, Microsoft 365 business mailboxes.' },
+  { value: 0, label: 'As fast as possible', hint: 'Bulk email services: Amazon SES, Brevo, SendGrid, Mailgun.' },
 ];
 
-const StepCard = ({ step, index, onDelete }) => {
-  const cfg = step.config || {};
-  return (
-    <div className="sequence-node animate-up" style={{ animationDelay: `${index * 0.08}s` }}>
-      <div className="node-dot" />
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-        <div>
-          <h4 style={{ fontWeight: 700, color: 'var(--app-heading)', marginBottom: 4 }}>
-            {step.type === 'wait' ? `⏳ Wait ${cfg.days ?? 1} day${(cfg.days ?? 1) !== 1 ? 's' : ''}` : `✉️ ${cfg.subject || 'Email Step'}`}
-          </h4>
-          {step.type === 'email' && cfg.body && (
-            <p style={{ fontSize: 12, color: 'var(--app-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 }}>
-              {cfg.body}
-            </p>
-          )}
-        </div>
-        <span style={{ fontSize: 10, background: 'rgba(99,102,241,0.15)', color: 'var(--app-purple)', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
-          Step {index + 1}
-        </span>
-      </div>
-      <button
-        onClick={() => onDelete(step.id)}
-        style={{ fontSize: 12, color: 'var(--app-red)', background: 'transparent', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, padding: '4px 12px', cursor: 'pointer' }}
-      >
-        Remove
-      </button>
-    </div>
-  );
-};
-
-const CampaignEmail = ({ campaignId }) => {
+const CampaignEmail = ({ campaign, team, onCampaignChange }) => {
   const { authFetch, isAdmin } = useAuth();
-  const [steps, setSteps] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ type: 'email', subject: '', body: '', days: 1 });
+  const toast = useToast();
+  const saved = campaign.content?.email || {};
+  const [subject, setSubject] = useState(saved.subject || '');
+  const [body, setBody] = useState(saved.body || '');
+  const [filter, setFilter] = useState({ statuses: [], assigned: 'any' });
+  const [speed, setSpeed] = useState(120);
+  const [count, setCount] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [sequences, setSequences] = useState([]);
+  const [seqId, setSeqId] = useState('');
+  const bodyRef = useRef(null);
+  const { sends, reload } = useSends(campaign.id, ['email']);
+  const dirty = subject !== (saved.subject || '') || body !== (saved.body || '');
 
   useEffect(() => {
-    if (!campaignId) return;
-    Promise.all([loadSteps(), loadStats()]).finally(() => setLoading(false));
-  }, [campaignId]);
+    if (!isAdmin) return;
+    authFetch(`${API}/api/sequences`).then(r => { if (r.ok) setSequences((r.data || []).filter(s => s.is_active)); });
+  }, [authFetch, isAdmin]);
 
-  const loadSteps = async () => {
-    try {
-      const r = await authFetch(`${API}/api/campaigns/${campaignId}/steps?type=email`);
-      if (r.ok) setSteps(await r.json());
-    } catch (e) { console.error(e); }
+  const saveDraft = async () => {
+    setBusy('save');
+    const r = await authFetch(`${API}/api/campaigns/${campaign.id}`, { method: 'PATCH', body: JSON.stringify({ content: { email: { subject, body } } }) });
+    setBusy('');
+    if (r.ok) { onCampaignChange(r.data); toast.success('Email saved'); } else toast.error(r.data?.message || 'Could not save');
   };
 
-  const loadStats = async () => {
-    try {
-      const r = await authFetch(`${API}/api/campaigns/${campaignId}/stats`);
-      if (r.ok) setStats(await r.json());
-    } catch (e) { console.error(e); }
+  const sendTest = async () => {
+    setBusy('test');
+    const r = await authFetch(`${API}/api/campaigns/${campaign.id}/test-email`, { method: 'POST', body: JSON.stringify({ subject, body }) });
+    setBusy('');
+    if (r.ok) toast.success(r.data.message); else toast.error(r.data?.message || 'Test failed');
   };
 
-  const handleAddStep = async (e) => {
-    e.preventDefault();
-    if (form.type === 'email' && !form.subject.trim()) {
-      setMsg('Subject is required.'); return;
-    }
-    setSaving(true);
-    setMsg('');
-    try {
-      const config = form.type === 'email'
-        ? { subject: form.subject.trim(), body: form.body.trim() }
-        : { days: Number(form.days) || 1 };
-
-      const r = await authFetch(`${API}/api/campaigns/${campaignId}/steps`, {
-        method: 'POST',
-        body: JSON.stringify({ type: form.type, config, step_order: steps.length }),
-      });
-      if (!r.ok) { const d = await r.json(); throw new Error(d.message); }
-      const newStep = await r.json();
-      setSteps(prev => [...prev, newStep]);
-      setForm({ type: 'email', subject: '', body: '', days: 1 });
-      setShowForm(false);
-      setMsg('✅ Step added.');
-      setTimeout(() => setMsg(''), 3000);
-    } catch (err) {
-      setMsg(`❌ ${err.message}`);
-    } finally {
-      setSaving(false);
-    }
+  const send = async () => {
+    if (!window.confirm(`Send "${subject}" to ${count?.toLocaleString() ?? 'all matching'} lead${count === 1 ? '' : 's'} now?`)) return;
+    setBusy('send');
+    const r = await authFetch(`${API}/api/campaigns/${campaign.id}/sends`, {
+      method: 'POST', body: JSON.stringify({ channel: 'email', subject, content: body, filter, perMinute: speed }),
+    });
+    setBusy('');
+    if (r.ok) { toast.success('Sending started. You can leave this page; it keeps going.'); reload(); onCampaignChange({ ...campaign, content: { ...campaign.content, email: { subject, body } } }); }
+    else toast.error(r.data?.message || 'Could not start the send');
   };
 
-  const handleDelete = async (stepId) => {
-    setSteps(prev => prev.filter(s => s.id !== stepId));
+  const enroll = async () => {
+    const seq = sequences.find(s => s.id === seqId);
+    if (!seq) return;
+    const lr = await authFetch(`${API}/api/leads?campaignId=${campaign.id}`);
+    const leadIds = lr.ok ? lr.data.map(l => l._id) : [];
+    if (!leadIds.length) { toast.error('This campaign has no leads yet.'); return; }
+    if (!window.confirm(`Add ${leadIds.length} lead${leadIds.length === 1 ? '' : 's'} to the "${seq.name}" sequence?`)) return;
+    setBusy('seq');
+    const r = await authFetch(`${API}/api/sequences/${seq.id}/enroll`, { method: 'POST', body: JSON.stringify({ leadIds }) });
+    setBusy('');
+    if (r.ok) toast.success(r.data.message); else toast.error(r.data?.message || 'Could not add leads');
   };
+
+  const running = sends.some(s => ['queued', 'running'].includes(s.status));
+  const speedHint = SPEEDS.find(s => s.value === speed)?.hint;
+
+  if (!isAdmin) {
+    return (
+      <div className="cw-pane">
+        <div className="cw-card"><h3 className="cw-card-title">Campaign emails</h3><p className="cw-card-sub">Your manager sends campaign emails. Here's what went out.</p></div>
+        <div className="cw-card"><SendHistory sends={sends} reload={reload} isAdmin={false} /></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="campaign-tab-view animate-up">
-      <div className="tab-header">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <h2 className="text-3xl font-bold">Email Sequence</h2>
-            <p style={{ fontSize: 14, color: 'var(--app-dim)', marginTop: 4 }}>Build automated email steps for this campaign.</p>
+    <div className="cw-pane">
+      <div className="cw-grid-2">
+        <div className="cw-card">
+          <div className="cw-card-head">
+            <div>
+              <h3 className="cw-card-title">Write the email</h3>
+              <p className="cw-card-sub">Saved with the campaign. Every email gets an unsubscribe link and open/click tracking automatically.</p>
+            </div>
           </div>
-          {isAdmin && (
-            <button
-              className="btn-primary"
-              style={{ padding: '10px 20px', fontSize: 14, borderRadius: 8 }}
-              onClick={() => setShowForm(v => !v)}
-            >
-              {showForm ? '✕ Cancel' : '＋ Add Step'}
-            </button>
-          )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <label className="cw-field"><span>Subject</span>
+              <input className="cw-input" value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g. {{first_name}}, your site visit slot is open" maxLength={250} />
+            </label>
+            <label className="cw-field"><span>Message</span>
+              <textarea ref={bodyRef} className="cw-textarea" rows={10} value={body} onChange={e => setBody(e.target.value)}
+                placeholder={'Hi {{first_name}},\n\nThanks for your interest in…'} />
+            </label>
+            <VariableChips targetRef={bodyRef} value={body} onChange={setBody} />
+            <div className="cw-row">
+              <button className="cw-btn" onClick={saveDraft} disabled={!dirty || busy === 'save'}>{busy === 'save' ? 'Saving…' : dirty ? 'Save' : 'Saved'}</button>
+              <button className="cw-btn" onClick={sendTest} disabled={!subject.trim() || !body.trim() || busy === 'test'}>{busy === 'test' ? 'Sending…' : 'Send me a test'}</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="cw-card">
+          <h3 className="cw-card-title" style={{ marginBottom: 12 }}>Preview</h3>
+          {subject || body ? (
+            <div className="cw-preview">
+              <div className="cw-preview-subject">{renderSample(subject) || '(no subject)'}</div>
+              {renderSample(body)}
+              <div className="cw-hint" style={{ marginTop: 18 }}>Your Company · Unsubscribe</div>
+            </div>
+          ) : <div className="cw-empty">Start writing to see the preview.</div>}
         </div>
       </div>
 
-      {/* Stats row */}
-      {stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', margin: '1rem 0' }}>
-          {[
-            { label: 'Total Leads', value: stats.totalSent ?? '—', icon: '👥' },
-            { label: 'Conversion Rate', value: stats.conversionRate != null ? `${stats.conversionRate}%` : '—', icon: '🎯' },
-            { label: 'Steps', value: steps.length, icon: '📋' },
-          ].map(({ label, value, icon }) => (
-            <div key={label} className="clean-surface stat-card-premium">
-              <div className="stat-icon-box">{icon}</div>
-              <span className="premium-label">{label}</span>
-              <span className="premium-value">{value}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {msg && (
-        <div style={{ padding: '10px 16px', borderRadius: 8, marginBottom: '1rem', fontSize: 14,
-          background: msg.startsWith('✅') ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-          color: msg.startsWith('✅') ? '#4ade80' : '#f87171',
-          border: `1px solid ${msg.startsWith('✅') ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
-          {msg}
-        </div>
-      )}
-
-      {/* Add step form */}
-      {showForm && isAdmin && (
-        <form onSubmit={handleAddStep} style={{ background: 'var(--app-surface2)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '1.5rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <h3 style={{ fontWeight: 700, color: 'var(--app-heading)', marginBottom: 4 }}>New Step</h3>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div>
-              <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Step Type</label>
-              <select
-                value={form.type}
-                onChange={e => setForm({ ...form, type: e.target.value })}
-                style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14 }}
-              >
-                {STEP_TYPES.map(t => <option key={t.value} value={t.value}>{t.icon} {t.label}</option>)}
-              </select>
-            </div>
-            {form.type === 'wait' && (
-              <div>
-                <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Days to Wait</label>
-                <input
-                  type="number" min="1" max="60"
-                  value={form.days}
-                  onChange={e => setForm({ ...form, days: e.target.value })}
-                  style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14 }}
-                />
-              </div>
-            )}
+      <div className="cw-card">
+        <div className="cw-card-head">
+          <div>
+            <h3 className="cw-card-title">Send to campaign leads</h3>
+            <p className="cw-card-sub">Runs in the background with a live progress bar. Unsubscribed leads are skipped, and nobody gets the same send twice, even if you resume it.</p>
           </div>
-
-          {form.type === 'email' && (
-            <>
-              <div>
-                <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Subject *</label>
-                <input
-                  type="text"
-                  value={form.subject}
-                  onChange={e => setForm({ ...form, subject: e.target.value })}
-                  placeholder="e.g. Your floor plans are ready"
-                  style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14, boxSizing: 'border-box' }}
-                  required
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: 12, color: 'var(--app-muted)', display: 'block', marginBottom: 6 }}>Body</label>
-                <textarea
-                  value={form.body}
-                  onChange={e => setForm({ ...form, body: e.target.value })}
-                  placeholder="Hi {name}, thanks for joining..."
-                  rows={4}
-                  style={{ width: '100%', background: 'var(--app-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: 'var(--app-heading)', fontSize: 14, resize: 'vertical', boxSizing: 'border-box' }}
-                />
-              </div>
-            </>
-          )}
-
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '10px 20px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--app-muted)', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>Cancel</button>
-            <button type="submit" disabled={saving} style={{ padding: '10px 24px', background: 'var(--app-accent)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>
-              {saving ? 'Saving…' : 'Add Step'}
+        </div>
+        <div className="cw-form-grid">
+          <div className="cw-span">
+            <AudienceFilter campaignId={campaign.id} channel="email" filter={filter} setFilter={setFilter} team={team} onCount={setCount} />
+          </div>
+          <label className="cw-field"><span>Sending speed</span>
+            <select className="cw-select" value={speed} onChange={e => setSpeed(Number(e.target.value))}>
+              {SPEEDS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+            <span className="cw-hint">{speedHint} Your email provider's daily limit still applies; if it starts refusing, the send stops by itself and can be resumed tomorrow.</span>
+          </label>
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
+            <button className="cw-btn cw-btn-primary cw-btn-lg" onClick={send}
+              disabled={!subject.trim() || !body.trim() || !count || busy === 'send' || running}>
+              {running ? 'A send is running…' : busy === 'send' ? 'Starting…' : `Send to ${count?.toLocaleString() ?? '…'} lead${count === 1 ? '' : 's'}`}
             </button>
           </div>
-        </form>
-      )}
-
-      {/* Steps list */}
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--app-dim)' }}>Loading steps…</div>
-      ) : steps.length === 0 ? (
-        <div className="camp-empty" style={{ textAlign: 'center', padding: '3rem' }}>
-          <span style={{ fontSize: 40, display: 'block', marginBottom: 12, opacity: 0.5 }}>✉️</span>
-          <h3 style={{ color: 'var(--app-heading)', marginBottom: 8 }}>No steps yet</h3>
-          <p style={{ color: 'var(--app-dim)', fontSize: 14 }}>
-            {isAdmin ? 'Click "Add Step" to build your email sequence.' : 'No email steps configured for this campaign yet.'}
-          </p>
         </div>
-      ) : (
-        <div className="sequence-container">
-          {steps.map((step, i) => (
-            <StepCard key={step.id} step={step} index={i} onDelete={isAdmin ? handleDelete : undefined} />
-          ))}
+      </div>
+
+      <div className="cw-card">
+        <h3 className="cw-card-title" style={{ marginBottom: 12 }}>Sent from this campaign</h3>
+        <SendHistory sends={sends} reload={reload} isAdmin />
+      </div>
+
+      {sequences.length > 0 && (
+        <div className="cw-card">
+          <div className="cw-card-head">
+            <div>
+              <h3 className="cw-card-title">Automatic follow-ups</h3>
+              <p className="cw-card-sub">Put every lead in this campaign into one of your sequences (a series of emails/WhatsApp messages over days). Edit sequences in Marketing → Sequences.</p>
+            </div>
+          </div>
+          <div className="cw-row">
+            <select className="cw-select" style={{ maxWidth: 320 }} value={seqId} onChange={e => setSeqId(e.target.value)}>
+              <option value="">Choose a sequence…</option>
+              {sequences.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <button className="cw-btn" onClick={enroll} disabled={!seqId || busy === 'seq'}>{busy === 'seq' ? 'Adding…' : 'Add campaign leads'}</button>
+          </div>
         </div>
       )}
     </div>

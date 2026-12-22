@@ -1,14 +1,10 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import { CheckCircle2, XCircle, Info, AlertTriangle, X } from 'lucide-react';
+import './toast.css';
 
 const ToastContext = createContext(null);
 
-const ICONS = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' };
-const COLORS = {
-  success: { bg: 'rgba(34,197,94,0.12)', border: 'rgba(34,197,94,0.25)', text: '#4ade80' },
-  error:   { bg: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.25)',  text: '#f87171' },
-  info:    { bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.25)', text: '#a78bfa' },
-  warning: { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.25)', text: '#fbbf24' },
-};
+const ICONS = { success: CheckCircle2, error: XCircle, info: Info, warning: AlertTriangle };
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
@@ -36,38 +32,18 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      {/* Toast container */}
-      <div style={{
-        position: 'fixed', bottom: 24, right: 24, zIndex: 9999,
-        display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 360,
-      }}>
+      <div className="toast-stack" role="region" aria-label="Notifications" aria-live="polite">
         {toasts.map(t => {
-          const c = COLORS[t.type] || COLORS.info;
+          const Icon = ICONS[t.type] || Info;
           return (
-            <div
-              key={t.id}
-              style={{
-                background: c.bg, border: `1px solid ${c.border}`,
-                borderRadius: 10, padding: '12px 16px',
-                display: 'flex', alignItems: 'flex-start', gap: 10,
-                backdropFilter: 'blur(12px)',
-                animation: 'toast-in 0.2s ease-out',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-              }}
-            >
-              <span style={{ fontSize: 16, lineHeight: 1.4 }}>{ICONS[t.type]}</span>
-              <span style={{ fontSize: 14, color: c.text, flex: 1, lineHeight: 1.5 }}>{t.message}</span>
-              <button
-                onClick={() => dismiss(t.id)}
-                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: 0 }}
-              >
-                ×
-              </button>
+            <div key={t.id} className={`toast toast-${t.type}`} role={t.type === 'error' ? 'alert' : 'status'}>
+              <span className="toast-icon"><Icon size={18} strokeWidth={2.2} /></span>
+              <span className="toast-msg">{t.message}</span>
+              <button className="toast-close" onClick={() => dismiss(t.id)} aria-label="Dismiss"><X size={15} /></button>
             </div>
           );
         })}
       </div>
-      <style>{`@keyframes toast-in { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }`}</style>
     </ToastContext.Provider>
   );
 };

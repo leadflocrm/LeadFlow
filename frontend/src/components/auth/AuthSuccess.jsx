@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../../utils/api';
+import '../ui/StatusPage.css';
 
 const AuthSuccess = () => {
   const navigate = useNavigate();
@@ -45,32 +46,12 @@ const AuthSuccess = () => {
   }, [location, navigate]);
 
   return (
-    <div style={{ 
-      display: 'flex', 
-      justifyContent: 'center', 
-      alignItems: 'center', 
-      height: '100vh', 
-      backgroundColor: '#0a0a0c', 
-      color: '#fff' 
-    }}>
-      <div style={{ textAlign: 'center' }}>
-        <h2 style={{ marginBottom: '1rem' }}>Authenticating...</h2>
-        <div className="spinner"></div>
+    <div className="sp-page">
+      <div className="sp-card">
+        <div className="sp-spinner" aria-hidden="true" />
+        <h1 className="sp-title">Signing you in</h1>
+        <p className="sp-text">One moment…</p>
       </div>
-      <style>{`
-        .spinner {
-          width: 40px;
-          height: 40px;
-          border: 4px solid rgba(255,255,255,0.1);
-          border-left-color: #22c55e;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-          margin: 0 auto;
-        }
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </div>
   );
 };

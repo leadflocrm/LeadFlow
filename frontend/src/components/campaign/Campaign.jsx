@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import CampaignWizard from './CampaignWizard';
+import { useToast } from '../../context/ToastContext';
 import './Campaign.css';
+import './workspace.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
@@ -14,7 +15,6 @@ const STATUS_META = {
   Paused:  { dot: '#f59e0b', bg: 'rgba(245,158,11,0.1)', text: '#fbbf24' },
 };
 
-const TYPE_ICON = { WhatsApp: '📱', Email: '✉️', SMS: '💬' };
 const FILTER_OPTIONS = ['All', 'Active', 'Draft', 'Ended', 'Paused'];
 const ACCENT_COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#a855f7'];
 
@@ -29,10 +29,45 @@ const StatCard = ({ label, value, sub, icon }) => (
   </div>
 );
 
+// Only a name is needed. Leads, team, messages and every other detail are set up inside.
+const NewCampaign = ({ onClose, onCreated }) => {
+  const { authFetch } = useAuth();
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  const create = async (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setSaving(true);
+    const r = await authFetch(`${API}/api/campaigns`, { method: 'POST', body: JSON.stringify({ name, description }) });
+    setSaving(false);
+    if (r.ok) onCreated(r.data); else toast.error(r.data?.message || 'Could not create the campaign');
+  };
+  return (
+    <div className="cw-overlay" onClick={onClose}>
+      <form className="cw-modal" onClick={e => e.stopPropagation()} onSubmit={create}>
+        <h3>New campaign</h3>
+        <label className="cw-field"><span>Name</span>
+          <input className="cw-input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Diwali 2BHK offer" maxLength={200} />
+        </label>
+        <label className="cw-field"><span>Description (optional)</span>
+          <textarea className="cw-textarea" style={{ minHeight: 70 }} rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="What is this campaign for?" maxLength={2000} />
+        </label>
+        <p className="cw-hint" style={{ margin: 0 }}>You'll add leads, assign your team and send email, WhatsApp or SMS from inside the campaign.</p>
+        <div className="cw-row" style={{ justifyContent: 'flex-end' }}>
+          <button type="button" className="cw-btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className="cw-btn cw-btn-primary" disabled={!name.trim() || saving}>{saving ? 'Creating…' : 'Create campaign'}</button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
 // ── Main Campaign Page ───────────────────────────────────────────────────────
 const Campaign = () => {
   const navigate = useNavigate();
-  const { authFetch } = useAuth();
+  const { authFetch, isAdmin } = useAuth();
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [view, setView] = useState('grid');
@@ -57,9 +92,7 @@ const Campaign = () => {
     }
   };
 
-  const handleCreated = (newCamp) => {
-    setCampaigns(prev => [newCamp, ...prev]);
-  };
+  const handleCreated = (newCamp) => navigate(`/app/campaign/${newCamp.id}`);
 
   const filtered = campaigns.filter(c => {
     const matchFilter = filter === 'All' || c.status === filter;
@@ -72,13 +105,7 @@ const Campaign = () => {
 
   return (
     <div className="camp-page animate-fade-in">
-      {showCreate && (
-        <CampaignWizard
-          onClose={() => setShowCreate(false)}
-          onCreated={handleCreated}
-          authFetch={authFetch}
-        />
-      )}
+      {showCreate && <NewCampaign onClose={() => setShowCreate(false)} onCreated={handleCreated} />}
 
       {/* Header */}
       <div className="camp-page-header">
@@ -86,9 +113,11 @@ const Campaign = () => {
           <h1 className="camp-page-title">Campaigns</h1>
           <p className="camp-page-sub">Launch, track and optimise your marketing operations.</p>
         </div>
-        <button className="btn-primary camp-create-btn" onClick={() => setShowCreate(true)}>
-          <span>＋</span> New Campaign
-        </button>
+        {isAdmin && (
+          <button className="btn-primary camp-create-btn" onClick={() => setShowCreate(true)}>
+            <span>＋</span> New Campaign
+          </button>
+        )}
       </div>
 
       {/* Stats */}
@@ -96,7 +125,7 @@ const Campaign = () => {
         <StatCard label="Total Campaigns" value={campaigns.length} icon="🚀" />
         <StatCard label="Active Now" value={activeCnt} icon="🟢" />
         <StatCard label="Total Leads" value={totalLeads.toLocaleString()} sub="across all campaigns" icon="👥" />
-        <StatCard label="Live" value={campaigns.filter(c => c.status !== 'Draft').length} icon="📊" />
+        <StatCard label="Drafts" value={campaigns.filter(c => c.status === 'Draft').length} icon="📝" />
       </div>
 
       {/* Toolbar */}
@@ -146,17 +175,15 @@ const Campaign = () => {
               >
                 <div className="camp-card-glow" />
                 <div className="camp-card-top">
-                  <div className="camp-type-chip">
-                    <span>{TYPE_ICON[camp.type] || '📢'}</span>
-                    <span>{camp.type}</span>
-                  </div>
+                  <span className="camp-card-dates">{camp.start_date ? `${new Date(camp.start_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}${camp.end_date ? ` – ${new Date(camp.end_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}` : ''}</span>
                   <span className="camp-status-badge" style={{ background: sm.bg, color: sm.text }}>
                     <span className="camp-dot" style={{ background: sm.dot }} />
                     {camp.status}
                   </span>
                 </div>
                 <h3 className="camp-card-name">{camp.name}</h3>
-                {camp.source && <p className="camp-card-dates">Source: {camp.source}</p>}
+                {camp.description && <p className="camp-card-dates" style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{camp.description}</p>}
+                {camp.source && <p className="camp-card-dates">Auto-adds {camp.source} leads</p>}
                 <div className="camp-card-metrics">
                   <div className="camp-metric">
                     <span className="camp-metric-val">{camp.lead_count || 0}</span>
@@ -180,9 +207,9 @@ const Campaign = () => {
               <span style={{ fontSize: '3rem', opacity: 0.5 }}>🚀</span>
               <h3>No campaigns yet</h3>
               <p style={{ color: 'var(--app-muted)' }}>Click "New Campaign" to launch your first one.</p>
-              <button className="btn-primary" style={{ marginTop: '1.5rem' }} onClick={() => setShowCreate(true)}>
+              {isAdmin && (<button className="btn-primary" style={{ marginTop: '1.5rem' }} onClick={() => setShowCreate(true)}>
                 + Create Campaign
-              </button>
+              </button>)}
             </div>
           )}
           {campaigns.length > 0 && filtered.length === 0 && (
@@ -198,7 +225,7 @@ const Campaign = () => {
         <div className="camp-list-wrap clean-surface">
           <table className="camp-table">
             <thead>
-              <tr><th>Campaign</th><th>Type</th><th>Status</th><th>Leads</th><th>Created</th><th></th></tr>
+              <tr><th>Campaign</th><th>Status</th><th>Leads</th><th>Created</th><th></th></tr>
             </thead>
             <tbody>
               {filtered.map((camp, i) => {
@@ -210,7 +237,6 @@ const Campaign = () => {
                       <span className="camp-table-dot" style={{ background: color }} />
                       {camp.name}
                     </td>
-                    <td><span className="camp-type-chip small">{TYPE_ICON[camp.type] || '📢'} {camp.type}</span></td>
                     <td>
                       <span className="camp-status-badge" style={{ background: sm.bg, color: sm.text }}>
                         <span className="camp-dot" style={{ background: sm.dot }} />{camp.status}
@@ -228,9 +254,9 @@ const Campaign = () => {
             <div className="camp-empty" style={{ padding: '4rem' }}>
               <span style={{ fontSize: '2rem', opacity: 0.5 }}>🚀</span>
               <p>No campaigns yet. Get started!</p>
-              <button className="btn-primary" style={{ marginTop: '1rem' }} onClick={() => setShowCreate(true)}>
+              {isAdmin && (<button className="btn-primary" style={{ marginTop: '1rem' }} onClick={() => setShowCreate(true)}>
                 + Create Campaign
-              </button>
+              </button>)}
             </div>
           )}
         </div>

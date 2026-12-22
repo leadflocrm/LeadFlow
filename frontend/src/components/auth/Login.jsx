@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../supabaseClient';
 import { verifyLoginCode } from '../../utils/mfa';
+import { Eye, EyeOff, AlertCircle, MailCheck, X } from 'lucide-react';
+import { GoogleIcon, FacebookIcon } from '../ui/BrandIcons';
 import './Login.css';
 
 const Login = () => {
@@ -111,12 +113,11 @@ const Login = () => {
                   onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   style={{ letterSpacing: '0.4em', fontSize: '1.25rem', textAlign: 'center' }} />
               </div>
-              {error && <div className="login-error" role="alert">{error}</div>}
+              {error && <div className="login-error" role="alert"><AlertCircle size={16} /> <span>{error}</span></div>}
               <button type="submit" className="login-btn" disabled={loading || code.length !== 6}>
                 {loading ? <span className="login-spinner" /> : 'Verify'}
               </button>
-              <button type="button" className="login-link-btn" onClick={async () => { await logout(); setMfaStep(false); setCode(''); setError(''); }}
-                style={{ marginTop: 12, background: 'none', border: 0, color: 'inherit', opacity: .75, cursor: 'pointer', width: '100%' }}>
+              <button type="button" className="login-link-btn" onClick={async () => { await logout(); setMfaStep(false); setCode(''); setError(''); }}>
                 Use a different account
               </button>
             </form>
@@ -129,7 +130,7 @@ const Login = () => {
 
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="login-field">
-            <label>Email address</label>
+            <label htmlFor="login-email">Email address</label>
             <input
               id="login-email"
               type="email"
@@ -143,7 +144,7 @@ const Login = () => {
           </div>
 
           <div className="login-field">
-            <label>Password</label>
+            <label htmlFor="login-password">Password</label>
             <div className="login-pass-wrap">
               <input
                 id="login-password"
@@ -154,8 +155,9 @@ const Login = () => {
                 onChange={e => setForm({ ...form, password: e.target.value })}
                 required
               />
-              <button type="button" className="login-eye" onClick={() => setShowPass(!showPass)}>
-                {showPass ? '🙈' : '👁️'}
+              <button type="button" className="login-eye" onClick={() => setShowPass(!showPass)}
+                aria-label={showPass ? 'Hide password' : 'Show password'} title={showPass ? 'Hide password' : 'Show password'}>
+                {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
@@ -169,12 +171,12 @@ const Login = () => {
               />
               <span>Remember me</span>
             </label>
-            <span className="forgot-pass" onClick={() => { setShowForgot(true); setForgotStatus(''); setForgotMsg(''); }}>Forgot password?</span>
+            <button type="button" className="forgot-pass" onClick={() => { setShowForgot(true); setForgotStatus(''); setForgotMsg(''); }}>Forgot password?</button>
           </div>
 
           {error && (
-            <div className="login-error">
-              <span>⚠️</span> {error}
+            <div className="login-error" role="alert">
+              <AlertCircle size={16} /> <span>{error}</span>
             </div>
           )}
 
@@ -182,7 +184,7 @@ const Login = () => {
             {loading ? (
               <span className="login-spinner" />
             ) : (
-              'Sign In'
+              'Sign in'
             )}
           </button>
         </form>
@@ -193,45 +195,44 @@ const Login = () => {
 
         <div className="login-social">
           <button className="social-btn google" onClick={() => handleSocialLogin('google')}>
-            <span className="social-icon">G</span> Google
+            <GoogleIcon className="social-icon" /> Google
           </button>
           <button className="social-btn facebook" onClick={() => handleSocialLogin('facebook')}>
-            <span className="social-icon">f</span> Facebook
+            <FacebookIcon className="social-icon" /> Facebook
           </button>
         </div>
         </>)}
 
         <div className="login-footer">
-          Have a license key? <span className="signup-link" onClick={() => navigate('/signup')}>Create your account</span>
+          Have a license key? <button type="button" className="signup-link" onClick={() => navigate('/signup')}>Create your account</button>
         </div>
       </div>
 
-      {/* ── Forgot Password Modal ─────────────────────────────── */}
+      {/* Forgot-password dialog */}
       {showForgot && (
-        <div style={modalStyles.overlay} onClick={() => setShowForgot(false)}>
-          <div style={modalStyles.card} onClick={e => e.stopPropagation()}>
-            <div style={modalStyles.header}>
-              <h2 style={modalStyles.title}>Reset your password</h2>
-              <button style={modalStyles.close} onClick={() => setShowForgot(false)}>✕</button>
+        <div className="login-modal-overlay" onClick={() => setShowForgot(false)}>
+          <div className="login-modal" role="dialog" aria-modal="true" aria-labelledby="forgot-title" onClick={e => e.stopPropagation()}>
+            <div className="login-modal-head">
+              <h2 id="forgot-title">Reset your password</h2>
+              <button className="login-modal-close" onClick={() => setShowForgot(false)} aria-label="Close"><X size={18} /></button>
             </div>
 
             {forgotStatus === 'sent' ? (
-              <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>📧</div>
-                <p style={{ color: '#4ade80', fontWeight: 600, marginBottom: '0.5rem' }}>Email sent!</p>
-                <p style={{ color: '#94a3b8', fontSize: '14px' }}>{forgotMsg}</p>
-                <button className="login-btn" style={{ marginTop: '1.5rem' }} onClick={() => setShowForgot(false)}>
-                  Back to Sign In
-                </button>
+              <div className="login-modal-sent">
+                <div className="login-modal-icon"><MailCheck size={24} /></div>
+                <strong>Check your inbox</strong>
+                <p className="login-modal-text" style={{ margin: 0 }}>{forgotMsg}</p>
+                <button className="login-btn" onClick={() => setShowForgot(false)}>Back to sign in</button>
               </div>
             ) : (
-              <form onSubmit={handleForgotPassword}>
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '1rem' }}>
+              <form onSubmit={handleForgotPassword} className="login-form" style={{ gap: 14 }}>
+                <p className="login-modal-text" style={{ margin: 0 }}>
                   Enter your account email and we'll send you a link to reset your password.
                 </p>
                 <div className="login-field">
-                  <label>Email address</label>
+                  <label htmlFor="forgot-email">Email address</label>
                   <input
+                    id="forgot-email"
                     type="email"
                     className="login-input"
                     placeholder="you@company.com"
@@ -242,12 +243,10 @@ const Login = () => {
                   />
                 </div>
                 {forgotMsg && forgotStatus === 'error' && (
-                  <div className="login-error" style={{ marginBottom: '0.75rem' }}>
-                    <span>⚠️</span> {forgotMsg}
-                  </div>
+                  <div className="login-error" role="alert"><AlertCircle size={16} /> <span>{forgotMsg}</span></div>
                 )}
                 <button type="submit" className="login-btn" disabled={forgotStatus === 'sending'}>
-                  {forgotStatus === 'sending' ? <span className="login-spinner" /> : 'Send Reset Link'}
+                  {forgotStatus === 'sending' ? <span className="login-spinner" /> : 'Send reset link'}
                 </button>
               </form>
             )}
@@ -256,34 +255,6 @@ const Login = () => {
       )}
     </div>
   );
-};
-
-const modalStyles = {
-  overlay: {
-    position: 'fixed', inset: 0,
-    background: 'rgba(0,0,0,0.7)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    zIndex: 1000, backdropFilter: 'blur(4px)',
-  },
-  card: {
-    background: '#13141f',
-    border: '1px solid rgba(255,255,255,0.08)',
-    borderRadius: '16px',
-    padding: '2rem',
-    width: '100%',
-    maxWidth: '420px',
-    margin: '1rem',
-  },
-  header: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem',
-  },
-  title: {
-    fontSize: '1.2rem', fontWeight: 700, color: '#f1f5f9',
-  },
-  close: {
-    background: 'none', border: 'none', color: '#64748b',
-    fontSize: '1rem', cursor: 'pointer', padding: '4px',
-  },
 };
 
 export default Login;

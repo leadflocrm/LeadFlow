@@ -128,6 +128,7 @@ export const sendToLead = async (accountId, lead, opts, userId = null) => {
     account_id: accountId, lead_id: lead.id, channel: 'whatsapp', direction: 'outbound',
     content, status: failure ? 'failed' : 'sent', wa_message_id: waId, error: failure?.message || null,
     enrollment_id: opts.enrollmentId || null,
+    ...(opts.campaignSendId ? { campaign_send_id: opts.campaignSendId } : {}),
     sent_at: new Date().toISOString(),
   }]);
 

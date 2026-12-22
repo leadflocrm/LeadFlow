@@ -60,9 +60,17 @@ describe('API access control', () => {
     expect((await request(app).get('/health')).status).toBe(200);
   });
   it('tenant routes require a token', async () => {
-    for (const path of ['/api/leads', '/api/auth/users', '/api/settings/whatsapp', '/api/meta/pages', '/api/subscription/current']) {
+    for (const path of ['/api/leads', '/api/auth/users', '/api/settings/whatsapp', '/api/meta/pages', '/api/subscription/current',
+      '/api/campaigns', '/api/campaigns/x/summary', '/api/campaigns/x/sends', '/api/campaign-sends/x/queue', '/api/campaigns/x/contacts.vcf']) {
       expect((await request(app).get(path)).status).toBe(401);
     }
+  });
+  it('team management and lead import require a login', async () => {
+    expect((await request(app).post('/api/auth/register').send({ name: 'E', email: 'e@x.co', password: 'Passw0rdX' })).status).toBe(401);
+    expect((await request(app).patch('/api/auth/users/x').send({ isActive: false })).status).toBe(401);
+    expect((await request(app).delete('/api/auth/users/x')).status).toBe(401);
+    expect((await request(app).post('/api/leads/bulk').send({ leads: [] })).status).toBe(401);
+    expect((await request(app).post('/api/auth/login').send({ email: 'e@x.co', password: 'nope' })).status).toBeGreaterThanOrEqual(400);
   });
   it('platform API rejects missing and wrong keys', async () => {
     expect((await request(app).get('/api/platform/licenses')).status).toBe(401);

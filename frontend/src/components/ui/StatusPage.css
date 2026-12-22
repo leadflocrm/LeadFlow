@@ -1,0 +1,33 @@
+/* Full-screen status pages: 404, crash screen, OAuth callbacks, license blocked. */
+.sp-page {
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+  background: var(--ambient), var(--app-bg); color: var(--app-text);
+}
+.sp-card { width: 100%; max-width: 440px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.sp-icon {
+  width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; margin-bottom: 22px;
+  color: var(--app-accent); background: var(--app-accent2);
+  border: 1px solid color-mix(in srgb, var(--app-accent) 30%, transparent);
+  box-shadow: var(--glow);
+}
+.sp-icon.success { color: var(--app-green); background: var(--app-green-bg); border-color: color-mix(in srgb, var(--app-green) 30%, transparent); box-shadow: none; }
+.sp-icon.danger  { color: var(--app-red); background: var(--app-red-bg); border-color: color-mix(in srgb, var(--app-red) 30%, transparent); box-shadow: none; }
+.sp-code { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--app-dim); }
+.sp-title { margin: 0 0 10px; font-size: 26px; font-weight: 800; color: var(--app-heading); }
+.sp-text { margin: 0 0 26px; font-size: 15px; line-height: 1.6; color: var(--app-muted); }
+.sp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sp-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 10px;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+  border: 1px solid var(--app-border-strong); background: var(--app-surface); color: var(--app-text);
+}
+.sp-btn:hover { border-color: var(--app-accent); color: var(--app-heading); }
+.sp-btn.primary { border: 0; background: var(--accent-grad); color: #fff; box-shadow: var(--glow); }
+.sp-btn.primary:hover { filter: brightness(1.08); color: #fff; }
+.sp-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sp-spinner {
+  width: 44px; height: 44px; margin-bottom: 24px; border-radius: 50%;
+  border: 3px solid var(--app-border-strong); border-top-color: var(--app-accent);
+  animation: sp-spin .8s linear infinite;
+}
+@keyframes sp-spin { to { transform: rotate(360deg); } }

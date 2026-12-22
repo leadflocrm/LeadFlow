@@ -1,0 +1,31 @@
+.cfd-overlay {
+  position: fixed; inset: 0; z-index: var(--z-modal, 1000);
+  display: grid; place-items: center; padding: 16px;
+  background: var(--overlay); backdrop-filter: blur(6px);
+  animation: cfd-fade .15s ease-out both;
+}
+.cfd-box {
+  width: 100%; max-width: 420px; padding: 24px;
+  background: var(--app-surface); border: 1px solid var(--glass-border); border-radius: 16px;
+  box-shadow: var(--sh-lg);
+  animation: cfd-in .18s cubic-bezier(.2, .8, .2, 1) both;
+}
+.cfd-icon {
+  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 16px;
+  color: var(--app-accent); background: var(--app-accent2);
+}
+.cfd-icon.danger { color: var(--app-red); background: var(--app-red-bg); }
+.cfd-title { margin: 0 0 6px; font-size: 17px; font-weight: 700; color: var(--app-heading); }
+.cfd-msg { margin: 0 0 22px; font-size: 14px; line-height: 1.6; color: var(--app-muted); }
+.cfd-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.cfd-btn {
+  height: 38px; padding: 0 18px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--app-border-strong); background: transparent; color: var(--app-text);
+}
+.cfd-btn:hover { background: var(--app-surface2); }
+.cfd-btn.primary { border: 0; background: var(--accent-grad); color: #fff; box-shadow: var(--glow); }
+.cfd-btn.danger { border: 0; background: var(--app-red); color: #fff; }
+.cfd-btn.primary:hover, .cfd-btn.danger:hover { filter: brightness(1.08); background-color: inherit; }
+.cfd-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@keyframes cfd-fade { from { opacity: 0; } }
+@keyframes cfd-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }

@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import LeadManage from '../lead-manage/LeadManage';
+import CampaignOverview from './tabs/CampaignOverview';
 import CampaignEmail from './tabs/CampaignEmail';
 import CampaignWhatsApp from './tabs/CampaignWhatsApp';
+import CampaignSms from './tabs/CampaignSms';
+import { API } from './tabs/campaignUtils';
 import './CampaignDetail.css';
-
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
+import './workspace.css';
 
 const STATUS_COLORS = {
   Active:  { color: '#4ade80', bg: 'rgba(74,222,128,0.1)',  border: 'rgba(74,222,128,0.3)' },
@@ -15,310 +18,178 @@ const STATUS_COLORS = {
   Ended:   { color: '#9ca3af', bg: 'rgba(156,163,175,0.1)', border: 'rgba(156,163,175,0.3)' },
 };
 
-// ── Mini Bar Chart ───────────────────────────────────────────────────────────
-const MiniBarChart = ({ data }) => {
-  const max = Math.max(...data.map(d => d.sent), 1);
-  return (
-    <div className="cd-chart">
-      {data.map((d, i) => (
-        <div key={i} className="cd-bar-group">
-          <div className="cd-bar-wrap">
-            <div className="cd-bar cd-bar-sent" style={{ height: `${(d.sent / max) * 80}px` }} />
-            <div className="cd-bar cd-bar-reply" style={{ height: `${(d.replies / max) * 80}px` }} />
-          </div>
-          <span className="cd-bar-label">{d.date}</span>
-        </div>
-      ))}
-    </div>
-  );
-};
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'leads', label: 'Leads' },
+  { id: 'email', label: 'Email' },
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'sms', label: 'SMS' },
+];
 
-// ── Analytics Tab (real data) ─────────────────────────────────────────────────
-const AnalyticsTab = ({ campaignId }) => {
+// Pick leads that are not in any campaign yet.
+const AddExistingLeads = ({ campaignId, onClose, onAdded }) => {
   const { authFetch } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const toast = useToast();
+  const [leads, setLeads] = useState(null);
+  const [q, setQ] = useState('');
+  const [picked, setPicked] = useState(new Set());
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const r = await authFetch(`${API}/api/campaigns/${campaignId}/stats`);
-        if (r.ok) setStats(await r.json());
-      } catch {/* silent */}
-      finally { setLoading(false); }
-    })();
-  }, [campaignId]);
+    authFetch(`${API}/api/leads?noCampaign=1`).then(r => setLeads(r.ok ? r.data : []));
+  }, [authFetch]);
 
-  if (loading) return <div className="cd-analytics-loading">Loading analytics…</div>;
-  if (!stats || stats.totalSent === 0) return (
-    <div className="cd-no-data">
-      <p style={{ fontSize: '2rem' }}>📊</p>
-      <p>No campaign data yet. Activate this campaign to start collecting stats.</p>
-    </div>
-  );
+  const shown = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return (leads || []).filter(l => !s || [l.name, l.email, l.phone, l.source].some(v => String(v || '').toLowerCase().includes(s)));
+  }, [leads, q]);
+  const allShownPicked = shown.length > 0 && shown.every(l => picked.has(l._id));
+  const toggle = (id) => setPicked(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleAll = () => setPicked(p => {
+    const n = new Set(p);
+    shown.forEach(l => (allShownPicked ? n.delete(l._id) : n.add(l._id)));
+    return n;
+  });
 
-  const sent = stats.totalSent;
-  const converted = Math.round(sent * (parseFloat(stats.conversionRate) / 100));
-  const metrics = [
-    { label: 'Total Leads', value: sent,      color: '#818cf8', pct: null },
-    { label: 'Contacted',   value: Math.round(sent * 0.8), color: '#60a5fa', pct: `${stats.deliveryRate}%` },
-    { label: 'Replied',     value: Math.round(sent * 0.3), color: '#34d399', pct: stats.openRate !== '—' ? `${stats.openRate}%` : '—' },
-    { label: 'Converted',   value: converted, color: '#a78bfa', pct: `${stats.conversionRate}%` },
-  ];
-
-  return (
-    <div className="cd-analytics">
-      <div className="cd-metrics-row">
-        {metrics.map((m, i) => (
-          <React.Fragment key={m.label}>
-            <div className="cd-metric-item">
-              <div className="cd-metric-dot" style={{ background: m.color }} />
-              <span className="cd-metric-val" style={{ color: m.color }}>{m.value}</span>
-              <span className="cd-metric-label">{m.label}</span>
-              {m.pct && <span className="cd-metric-pct">{m.pct}</span>}
-            </div>
-            {i < metrics.length - 1 && <div className="cd-metric-arrow">→</div>}
-          </React.Fragment>
-        ))}
-      </div>
-      <div className="cd-funnel-bars">
-        {metrics.map(m => (
-          <div key={m.label} className="cd-funnel-row">
-            <span className="cd-funnel-label">{m.label}</span>
-            <div className="cd-funnel-track">
-              <div className="cd-funnel-fill" style={{ width: `${(m.value / sent) * 100}%`, background: m.color }} />
-            </div>
-            <span className="cd-funnel-num">{m.value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-// ── Overview Tab ─────────────────────────────────────────────────────────────
-const OverviewTab = ({ campaign }) => (
-  <div className="cd-overview">
-    <div className="cd-info-grid">
-      {[
-        { label: 'Channel', value: campaign.type || '—' },
-        { label: 'Lead Source', value: campaign.source || 'All' },
-        { label: 'Total Leads', value: campaign.lead_count ?? 0 },
-        { label: 'Status', value: campaign.status },
-        { label: 'Created', value: new Date(campaign.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) },
-        { label: 'Last Updated', value: campaign.updated_at ? new Date(campaign.updated_at).toLocaleDateString() : '—' },
-      ].map(({ label, value }) => (
-        <div key={label} className="cd-info-item">
-          <span className="cd-info-label">{label}</span>
-          <span className="cd-info-value">{value}</span>
-        </div>
-      ))}
-    </div>
-    {campaign.message && (
-      <div className="cd-message-preview">
-        <p className="cd-mp-label">Campaign Message</p>
-        <div className="cd-mp-bubble">{campaign.message}</div>
-      </div>
-    )}
-  </div>
-);
-
-// ── Edit Modal ────────────────────────────────────────────────────────────────
-const EditModal = ({ campaign, onClose, onSave }) => {
-  const { authFetch } = useAuth();
-  const [form, setForm] = useState({ name: campaign.name, source: campaign.source || '', type: campaign.type || 'WhatsApp' });
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState('');
-
-  const save = async () => {
-    if (!form.name.trim()) return setErr('Name is required.');
+  const add = async () => {
     setSaving(true);
-    try {
-      const r = await authFetch(`${API}/api/campaigns/${campaign.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ name: form.name.trim(), source: form.source || null, type: form.type }),
-      });
-      if (!r.ok) throw new Error((await r.json()).message);
-      onSave(await r.json());
-    } catch (e) { setErr(e.message); }
-    finally { setSaving(false); }
+    const r = await authFetch(`${API}/api/campaigns/${campaignId}/leads`, { method: 'POST', body: JSON.stringify({ leadIds: [...picked] }) });
+    setSaving(false);
+    if (r.ok) { toast.success(r.data.message); onAdded(); onClose(); } else toast.error(r.data?.message || 'Could not add leads');
   };
 
   return (
-    <div className="cd-modal-overlay" onClick={onClose}>
-      <div className="cd-modal" onClick={e => e.stopPropagation()}>
-        <h3 className="cd-modal-title">Edit Campaign</h3>
-        <div className="cd-modal-field">
-          <label>Campaign Name</label>
-          <input className="cd-modal-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+    <div className="cw-overlay" onClick={onClose}>
+      <div className="cw-modal wide" onClick={e => e.stopPropagation()}>
+        <h3>Add existing leads</h3>
+        <p className="cw-hint" style={{ margin: 0 }}>Leads that aren't in any campaign yet.</p>
+        <div className="cw-row">
+          <input className="cw-input" style={{ flex: 1, minWidth: 200 }} placeholder="Search name, email, phone or source…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+          <button className="cw-btn" onClick={toggleAll} disabled={!shown.length}>{allShownPicked ? 'Unselect shown' : `Select ${shown.length} shown`}</button>
         </div>
-        <div className="cd-modal-field">
-          <label>Lead Source</label>
-          <input className="cd-modal-input" value={form.source} onChange={e => setForm({ ...form, source: e.target.value })} placeholder="e.g. Meta Ads" />
+        <div className="cw-pick-list">
+          {leads === null ? <div className="cw-empty">Loading…</div>
+            : shown.length === 0 ? <div className="cw-empty">{leads.length ? 'No leads match.' : 'Every lead is already in a campaign.'}</div>
+              : shown.slice(0, 500).map(l => (
+                <label key={l._id} className="cw-pick">
+                  <input type="checkbox" checked={picked.has(l._id)} onChange={() => toggle(l._id)} />
+                  <span>{l.name}<br /><small>{[l.email, l.phone].filter(Boolean).join(' · ')}</small></span>
+                  <small>{l.source}</small>
+                </label>
+              ))}
         </div>
-        <div className="cd-modal-field">
-          <label>Channel</label>
-          <select className="cd-modal-input" value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
-            <option>WhatsApp</option><option>Email</option><option>SMS</option>
-          </select>
-        </div>
-        {err && <p className="cd-modal-err">{err}</p>}
-        <div className="cd-modal-actions">
-          <button className="cd-btn-outline" onClick={onClose}>Cancel</button>
-          <button className="cd-btn-primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+        {shown.length > 500 && <span className="cw-hint">Showing the first 500. Search to narrow down, or use "Select shown" to pick all {shown.length}.</span>}
+        <div className="cw-row" style={{ justifyContent: 'flex-end' }}>
+          <button className="cw-btn" onClick={onClose}>Cancel</button>
+          <button className="cw-btn cw-btn-primary" onClick={add} disabled={!picked.size || saving}>{saving ? 'Adding…' : `Add ${picked.size || ''} lead${picked.size === 1 ? '' : 's'}`}</button>
         </div>
       </div>
     </div>
   );
 };
 
-// ── Main ─────────────────────────────────────────────────────────────────────
 const CampaignDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { authFetch, isAdmin } = useAuth();
+  const toast = useToast();
   const [campaign, setCampaign] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState(null);
+  const [users, setUsers] = useState([]);
   const [notFound, setNotFound] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
-  const [showEdit, setShowEdit] = useState(false);
-  const [statusLoading, setStatusLoading] = useState(false);
-  const [executing, setExecuting] = useState(false);
-  const [execMsg, setExecMsg] = useState('');
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get('tab') || 'overview');
+  const [leadsKey, setLeadsKey] = useState(0);
+  const [showAdd, setShowAdd] = useState(false);
+
+  // Bumping summaryTick refetches the overview numbers (after leads are added, shared…).
+  const [summaryTick, setSummaryTick] = useState(0);
+  const loadSummary = () => setSummaryTick(n => n + 1);
+  useEffect(() => {
+    authFetch(`${API}/api/campaigns/${id}/summary`).then(r => { if (r.ok) setSummary(r.data); });
+  }, [authFetch, id, summaryTick]);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const r = await authFetch(`${API}/api/campaigns/${id}`);
-        if (r.status === 404) { setNotFound(true); return; }
-        if (!r.ok) throw new Error('Failed');
-        setCampaign(await r.json());
-      } catch { setNotFound(true); }
-      finally { setLoading(false); }
-    })();
-  }, [id]);
+    authFetch(`${API}/api/campaigns/${id}`).then(r => { if (r.ok) setCampaign(r.data); else setNotFound(true); });
+    if (isAdmin) authFetch(`${API}/api/auth/users`).then(r => { if (r.ok) setUsers(r.data || []); });
+  }, [authFetch, id, isAdmin]);
 
-  const handleDelete = async () => {
-    if (!window.confirm(`Delete campaign "${campaign.name}"? This cannot be undone.`)) return;
-    try {
-      await authFetch(`${API}/api/campaigns/${campaign.id}`, { method: 'DELETE' });
-      navigate('/app/campaign');
-    } catch { alert('Failed to delete campaign.'); }
+  const switchTab = (t) => {
+    setTab(t);
+    const u = new URL(location.href);
+    u.searchParams.set('tab', t);
+    history.replaceState(null, '', u);
+    if (t === 'overview') loadSummary();
   };
 
-  const handleStatusToggle = async () => {
-    const newStatus = campaign.status === 'Active' ? 'Paused' : 'Active';
-    setStatusLoading(true);
-    try {
-      const r = await authFetch(`${API}/api/campaigns/${campaign.id}/status`, {
-        method: 'POST',
-        body: JSON.stringify({ status: newStatus }),
-      });
-      if (r.ok) setCampaign(await r.json());
-    } catch {/* silent */}
-    finally { setStatusLoading(false); }
+  const leadsChanged = () => { loadSummary(); setLeadsKey(k => k + 1); };
+  const leadsEdited = () => loadSummary();
+
+  const setStatus = async (status) => {
+    const r = await authFetch(`${API}/api/campaigns/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    if (r.ok) setCampaign(r.data); else toast.error(r.data?.message || 'Could not change status');
   };
 
-  const handleExecute = async () => {
-    if (!window.confirm('Send email campaign to all matching leads now?')) return;
-    setExecuting(true);
-    setExecMsg('');
-    try {
-      const r = await authFetch(`${API}/api/campaigns/${campaign.id}/execute`, { method: 'POST' });
-      const data = await r.json();
-      setExecMsg(data.message || `Sent: ${data.sent}, Failed: ${data.failed}`);
-    } catch { setExecMsg('Failed to execute campaign.'); }
-    finally { setExecuting(false); }
+  const remove = async () => {
+    if (!window.confirm(`Delete campaign "${campaign.name}"? Its leads stay in your CRM.`)) return;
+    const r = await authFetch(`${API}/api/campaigns/${id}`, { method: 'DELETE' });
+    if (r.ok) navigate('/app/campaign'); else toast.error(r.data?.message || 'Could not delete');
   };
-
-  if (loading) return <div className="cd-loading">Loading campaign…</div>;
 
   if (notFound) return (
     <div className="cd-not-found">
-      <p style={{ fontSize: '2.5rem' }}>🔍</p>
-      <h2>Campaign Not Found</h2>
-      <button className="cd-back-btn" onClick={() => navigate('/app/campaign')}>← Back to Campaigns</button>
+      <h2>Campaign not found</h2>
+      <button className="cd-back-btn" onClick={() => navigate('/app/campaign')}>← Back to campaigns</button>
     </div>
   );
+  if (!campaign) return <div className="cd-loading">Loading campaign…</div>;
 
   const sc = STATUS_COLORS[campaign.status] || STATUS_COLORS.Ended;
-  const tabs = [
-    { id: 'overview',   label: 'Overview' },
-    { id: 'analytics',  label: '📊 Analytics' },
-    { id: 'email',      label: '✉️ Email Sequence' },
-    { id: 'whatsapp',   label: '💬 WhatsApp' },
-    { id: 'leads',      label: 'Leads' },
-  ];
+  // The team list for filters: people who hold leads here, plus the campaign team.
+  const team = (() => {
+    const map = new Map((summary?.byAgent || []).map(a => [a.id, { id: a.id, name: a.name }]));
+    users.filter(u => (campaign.team || []).includes(u.id)).forEach(u => map.set(u.id, { id: u.id, name: u.name }));
+    return [...map.values()];
+  })();
+  const props = { campaign, summary, team, onCampaignChange: setCampaign };
 
   return (
     <div className="cd-page">
-      {showEdit && (
-        <EditModal
-          campaign={campaign}
-          onClose={() => setShowEdit(false)}
-          onSave={updated => { setCampaign(updated); setShowEdit(false); }}
-        />
-      )}
+      {showAdd && <AddExistingLeads campaignId={id} onClose={() => setShowAdd(false)} onAdded={leadsChanged} />}
 
-      {/* Header */}
       <div className="cd-header">
         <button className="cd-back" onClick={() => navigate('/app/campaign')}>← Campaigns</button>
         <div className="cd-header-center">
           <h1 className="cd-title">{campaign.name}</h1>
           <div className="cd-header-meta">
-            <span className="cd-channel-chip">{campaign.type || 'WhatsApp'}</span>
             <span className="cd-status-badge" style={{ color: sc.color, background: sc.bg, borderColor: sc.border }}>
-              <span className="cd-dot" style={{ background: sc.color }} />
-              {campaign.status}
+              <span className="cd-dot" style={{ background: sc.color }} />{campaign.status}
             </span>
-            {campaign.source && <span className="cd-source-chip">{campaign.source}</span>}
+            <span className="cd-source-chip">{(summary?.total ?? campaign.lead_count ?? 0).toLocaleString()} leads</span>
+            {campaign.source && <span className="cd-source-chip">Auto-adds {campaign.source}</span>}
           </div>
         </div>
-        <div className="cd-header-actions">
-          {isAdmin && (
-            <>
-              <button className="cd-btn-outline" onClick={() => setShowEdit(true)}>Edit</button>
-              <button
-                className="cd-btn-outline cd-btn-danger"
-                onClick={handleDelete}
-              >
-                Delete
-              </button>
-              <button
-                className="cd-btn-outline"
-                onClick={handleStatusToggle}
-                disabled={statusLoading}
-              >
-                {statusLoading ? '…' : campaign.status === 'Active' ? '⏸ Pause' : '▶ Activate'}
-              </button>
-              {campaign.type === 'Email' && (
-                <button className="cd-btn-primary" onClick={handleExecute} disabled={executing}>
-                  {executing ? 'Sending…' : '🚀 Send Now'}
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        {isAdmin && (
+          <div className="cd-header-actions">
+            {campaign.status === 'Active'
+              ? <button className="cd-btn-outline" onClick={() => setStatus('Paused')}>Pause</button>
+              : campaign.status !== 'Ended' && <button className="cd-btn-primary" onClick={() => setStatus('Active')}>Activate</button>}
+            <button className="cd-btn-outline cd-btn-danger" onClick={remove}>Delete</button>
+          </div>
+        )}
       </div>
 
-      {execMsg && <div className="cd-exec-msg">{execMsg}</div>}
-
-      {/* Tab Nav */}
       <div className="cd-tabs">
-        {tabs.map(t => (
-          <button key={t.id} className={`cd-tab ${activeTab === t.id ? 'active' : ''}`} onClick={() => setActiveTab(t.id)}>
-            {t.label}
-          </button>
+        {TABS.map(t => (
+          <button key={t.id} className={`cd-tab ${tab === t.id ? 'active' : ''}`} onClick={() => switchTab(t.id)}>{t.label}</button>
         ))}
       </div>
 
-      {/* Tab Content */}
       <div className="cd-content">
-        {activeTab === 'overview'  && <OverviewTab campaign={campaign} />}
-        {activeTab === 'analytics' && <AnalyticsTab campaignId={id} />}
-        {activeTab === 'email'     && <CampaignEmail campaignId={id} />}
-        {activeTab === 'whatsapp'  && <CampaignWhatsApp campaignId={id} campaignSource={campaign.source} />}
-        {activeTab === 'leads'     && <LeadManage campaignId={id} campaignSource={campaign.source} />}
+        {tab === 'overview' && <CampaignOverview {...props} users={users} onLeadsChanged={leadsChanged} />}
+        {tab === 'leads' && <LeadManage key={leadsKey} campaignId={id} onChanged={leadsEdited} onAddExisting={() => setShowAdd(true)} />}
+        {tab === 'email' && <CampaignEmail {...props} />}
+        {tab === 'whatsapp' && <CampaignWhatsApp {...props} />}
+        {tab === 'sms' && <CampaignSms {...props} />}
       </div>
     </div>
   );

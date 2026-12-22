@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import './theme.css';
 import './premium.css';
+import { AlertTriangle, RotateCw } from 'lucide-react';
+import './components/ui/StatusPage.css';
 import App from './App.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { registerServiceWorker } from './utils/pwa.js';
@@ -29,26 +31,15 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          minHeight: '100vh', display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center',
-          background: '#0f1117', color: '#f1f5f9', fontFamily: 'sans-serif', padding: '2rem', textAlign: 'center'
-        }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Something went wrong</h1>
-          <p style={{ color: '#94a3b8', marginBottom: '1.5rem' }}>
-            {this.state.error?.message || 'An unexpected error occurred.'}
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            style={{
-              background: '#6366f1', color: '#fff', border: 'none',
-              borderRadius: '8px', padding: '10px 24px', fontSize: '14px',
-              fontWeight: 600, cursor: 'pointer'
-            }}
-          >
-            Reload App
-          </button>
+        <div className="sp-page">
+          <div className="sp-card">
+            <div className="sp-icon danger"><AlertTriangle size={26} /></div>
+            <h1 className="sp-title">Something went wrong</h1>
+            <p className="sp-text">{this.state.error?.message || 'An unexpected error occurred.'}</p>
+            <div className="sp-actions">
+              <button className="sp-btn primary" onClick={() => window.location.reload()}><RotateCw size={16} /> Reload app</button>
+            </div>
+          </div>
         </div>
       );
     }

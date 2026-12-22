@@ -7,6 +7,7 @@ import MobileLeadList from './MobileLeadList';
 import { useIsPhone } from '../../utils/media';
 import './LeadManage.css';
 import { useMoney, useCurrency } from '../../utils/money';
+import { parseLeadCsv } from '../../utils/leadCsv';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
@@ -215,7 +216,9 @@ const TableRow = ({ lead, idx, availableUsers, isAdmin, onOpen, onUpdate, isSele
 };
 
 // ── Main Component ───────────────────────────────────────────────────────────
-const LeadManage = ({ campaignId, campaignSource }) => {
+// Inside a campaign (campaignId set) it shows only that campaign's leads, and new or
+// imported leads join the campaign.
+const LeadManage = ({ campaignId, onChanged, onAddExisting }) => {
   const money = useMoney();
   const currency = useCurrency();
   const isPhone = useIsPhone();
@@ -244,6 +247,24 @@ const LeadManage = ({ campaignId, campaignSource }) => {
   const [showImportModal, setShowImportModal] = useState(false);
   const [availableUsers, setAvailableUsers] = useState([]);
   const [csvText, setCsvText] = useState('');
+  const [csvFile, setCsvFile] = useState(''); // name of the file loaded into csvText
+  const [dragOver, setDragOver] = useState(false);
+  const closeImport = () => { setShowImportModal(false); setCsvText(''); setCsvFile(''); };
+
+  const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+  const loadCsvFile = (file) => {
+    if (!file) return;
+    if (/\.(xlsx?|numbers|ods)$/i.test(file.name)) {
+      return toast.error('Excel files can’t be read directly. In Excel choose File → Save As → CSV, then upload that file.');
+    }
+    if (!/\.(csv|tsv|txt)$/i.test(file.name) && !/csv|text/.test(file.type)) return toast.error('Choose a .csv, .tsv or .txt file.');
+    if (file.size > MAX_IMPORT_BYTES) return toast.error('That file is over 5 MB. Split it into smaller files.');
+    const reader = new FileReader();
+    reader.onload = () => { setCsvText(String(reader.result || '')); setCsvFile(file.name); };
+    reader.onerror = () => toast.error('Could not read that file.');
+    reader.readAsText(file);
+  };
+  const csvPreview = csvText.trim() ? parseLeadCsv(csvText) : null;
 
   // Filters
   const [search, setSearch] = useState('');
@@ -262,14 +283,12 @@ const LeadManage = ({ campaignId, campaignSource }) => {
   useEffect(() => {
     fetchLeads();
     if (isAdmin) fetchUsers();
-  }, [campaignId, campaignSource, isAdmin]);
+  }, [campaignId, isAdmin]);
 
   const fetchLeads = async () => {
     setLoading(true);
     try {
-      const url = campaignSource
-        ? `${API}/api/leads?source=${encodeURIComponent(campaignSource)}`
-        : `${API}/api/leads`;
+      const url = campaignId ? `${API}/api/leads?campaignId=${campaignId}` : `${API}/api/leads`;
       const r = await authFetch(url);
       if (r.ok) setLeads(await r.json());
     } catch (e) { console.error(e); }
@@ -328,9 +347,25 @@ const LeadManage = ({ campaignId, campaignSource }) => {
         ));
         clearSelection();
         setBulkAgent('');
+        onChanged?.();
       }
     } catch (e) { console.error(e); }
     finally { setSyncing(false); }
+  };
+
+  const handleRemoveFromCampaign = async () => {
+    const leadIds = [...selectedIds];
+    if (!leadIds.length || !window.confirm(`Remove ${leadIds.length} lead${leadIds.length === 1 ? '' : 's'} from this campaign? They stay in your CRM.`)) return;
+    setSyncing(true);
+    try {
+      const r = await authFetch(`${API}/api/campaigns/${campaignId}/leads/remove`, { method: 'POST', body: JSON.stringify({ leadIds }) });
+      if (r.ok) {
+        setLeads(prev => prev.filter(l => !leadIds.includes(l.id || l._id)));
+        clearSelection();
+        toast.success(r.data.message);
+        onChanged?.();
+      } else await reportFailure(r, 'Could not remove the leads.');
+    } finally { setSyncing(false); }
   };
 
   const handleDrop = async (e, newStatus) => {
@@ -345,10 +380,11 @@ const LeadManage = ({ campaignId, campaignSource }) => {
     e.preventDefault();
     setSyncing(true);
     try {
-      const r = await authFetch(`${API}/api/leads`, { method: 'POST', body: JSON.stringify(newLead) });
+      const r = await authFetch(`${API}/api/leads`, { method: 'POST', body: JSON.stringify({ ...newLead, campaignId }) });
       if (r.ok) {
         const data = await r.json();
         setLeads(prev => [data, ...prev]);
+        onChanged?.();
         setShowAddModal(false);
         setNewLead({ name: '', email: '', phone: '', companyName: '', source: 'Manual', status: 'New', dealValue: 0, assignedTo: '' });
       } else {
@@ -360,31 +396,27 @@ const LeadManage = ({ campaignId, campaignSource }) => {
   };
 
   const handleBulkImport = async () => {
+    const { leads: rows } = parseLeadCsv(csvText);
+    if (!rows.length) return toast.error('No leads found. The first row must be headers, and each lead needs a name.');
     setSyncing(true);
+    // The server accepts 1 MB per request, so large files go in batches.
+    const BATCH = 500;
+    let imported = 0, suppressed = 0;
     try {
-      const lines = csvText.split('\n').filter(l => l.trim());
-      if (lines.length < 2) return;
-      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-      const rows = lines.slice(1).map(row => {
-        const vals = row.split(',').map(v => v.trim());
-        const lead = {};
-        headers.forEach((h, i) => {
-          if (h === 'name') lead.name = vals[i];
-          if (h === 'email') lead.email = vals[i];
-          if (h === 'phone') lead.phone = vals[i];
-          if (h === 'company') lead.companyName = vals[i];
-          if (h === 'source') lead.source = vals[i];
-          if (h === 'status') lead.status = vals[i];
-          if (h === 'value') lead.dealValue = Number(vals[i]) || 0;
-        });
-        return lead;
-      });
-      const r = await authFetch(`${API}/api/leads/bulk`, { method: 'POST', body: JSON.stringify({ leads: rows }) });
-      if (r.ok) { fetchLeads(); setShowImportModal(false); setCsvText(''); }
-      else await reportFailure(r, 'Import failed.');
+      for (let i = 0; i < rows.length; i += BATCH) {
+        const r = await authFetch(`${API}/api/leads/bulk`, { method: 'POST', body: JSON.stringify({ leads: rows.slice(i, i + BATCH), campaignId }) });
+        if (!r.ok) {
+          if (imported) toast.error(`${imported} leads were imported before an error stopped the rest.`);
+          return await reportFailure(r, 'Import failed.');
+        }
+        imported += r.data?.count || 0;
+        suppressed += r.data?.suppressed || 0;
+      }
+      closeImport(); onChanged?.();
+      toast.success(`Imported ${imported} lead${imported === 1 ? '' : 's'}${suppressed ? ` (${suppressed} skipped: erased on request)` : ''}.`);
     } catch {
-      toast.error('Network error: the import did not complete.');
-    } finally { setSyncing(false); }
+      toast.error(imported ? `${imported} leads were imported before the connection failed.` : 'Network error: the import did not complete.');
+    } finally { setSyncing(false); if (imported) fetchLeads(); }
   };
 
   // ── Filtering ──────────────────────────────────────────────────────────────
@@ -430,7 +462,8 @@ const LeadManage = ({ campaignId, campaignSource }) => {
         <div className="lm-stat"><span className="lm-stat-label">Closed</span><span className="lm-stat-val" style={{ color: 'var(--app-green)' }}>{leads.filter(l => l.status === 'Closed').length}</span></div>
         <div className="lm-actions-right">
           {syncing && <span className="lm-syncing">Syncing…</span>}
-          <button className="lm-btn-secondary" onClick={() => setShowImportModal(true)}>↑ Import CSV</button>
+          {campaignId && isAdmin && onAddExisting && <button className="lm-btn-secondary" onClick={onAddExisting}>+ Add existing leads</button>}
+          {isAdmin && <button className="lm-btn-secondary" onClick={() => setShowImportModal(true)}>↑ Import CSV</button>}
           <button className="lm-btn-primary" onClick={() => setShowAddModal(true)}>+ Add Lead</button>
         </div>
       </div>
@@ -483,6 +516,7 @@ const LeadManage = ({ campaignId, campaignSource }) => {
             <button className="lm-btn-primary" onClick={handleBulkAssign}>
               {bulkAgent ? 'Assign Selected' : 'Unassign Selected'}
             </button>
+            {campaignId && <button className="lm-btn-secondary" onClick={handleRemoveFromCampaign}>Remove from campaign</button>}
             <button className="lm-btn-secondary" onClick={clearSelection}>Clear</button>
           </div>
         </div>
@@ -626,19 +660,43 @@ const LeadManage = ({ campaignId, campaignSource }) => {
 
       {/* ── Import CSV Modal ── */}
       {showImportModal && (
-        <div className="lm-modal-overlay" onClick={() => setShowImportModal(false)}>
+        <div className="lm-modal-overlay" onClick={closeImport}>
           <div className="lm-modal" onClick={e => e.stopPropagation()}>
             <div className="lm-modal-header">
               <h2>Import Leads (CSV)</h2>
-              <button className="lm-modal-close" onClick={() => setShowImportModal(false)}>✕</button>
+              <button className="lm-modal-close" onClick={closeImport} aria-label="Close">✕</button>
             </div>
             <div className="lm-modal-body">
-              <p className="lm-import-hint">Paste CSV with headers: <code>name, email, phone, company, source, status, value</code></p>
-              <textarea className="lm-csv-area" placeholder="name,email,phone,company&#10;John Doe,john@acme.com,9876543210,Acme" value={csvText} onChange={e => setCsvText(e.target.value)} />
+              <p className="lm-import-hint">Upload a CSV file or paste its contents. The first row must be headers: <code>name, email, phone, company, source, status, value</code></p>
+              <label
+                className={`lm-dropzone${dragOver ? ' over' : ''}`}
+                onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={e => { e.preventDefault(); setDragOver(false); loadCsvFile(e.dataTransfer.files?.[0]); }}
+              >
+                <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden
+                  onChange={e => { loadCsvFile(e.target.files?.[0]); e.target.value = ''; }} />
+                <strong>{csvFile ? `📄 ${csvFile}` : 'Choose a CSV file'}</strong>
+                <span>{csvFile ? 'Click to pick a different file' : 'or drag it here · Excel: Save As → CSV first · max 5 MB'}</span>
+              </label>
+              <div className="lm-import-or">or paste</div>
+              <textarea className="lm-csv-area" placeholder="name,email,phone,company&#10;John Doe,john@acme.com,9876543210,Acme" value={csvText}
+                onChange={e => { setCsvText(e.target.value); setCsvFile(''); }} />
+              {csvPreview && (
+                <p className={`lm-import-summary${csvPreview.leads.length ? '' : ' bad'}`}>
+                  {csvPreview.leads.length
+                    ? `${csvPreview.leads.length} lead${csvPreview.leads.length === 1 ? '' : 's'} ready to import`
+                    : 'No leads found. Check that the first row has headers and each lead has a name.'}
+                  {csvPreview.skipped > 0 && ` · ${csvPreview.skipped} row${csvPreview.skipped === 1 ? '' : 's'} without a name will be skipped`}
+                  {csvPreview.unknownHeaders.length > 0 && ` · ignored columns: ${csvPreview.unknownHeaders.join(', ')}`}
+                </p>
+              )}
             </div>
             <div className="lm-modal-footer">
-              <button className="lm-btn-secondary" onClick={() => setShowImportModal(false)}>Cancel</button>
-              <button className="lm-btn-primary" onClick={handleBulkImport} disabled={syncing}>{syncing ? 'Importing…' : 'Import Now'}</button>
+              <button className="lm-btn-secondary" onClick={closeImport}>Cancel</button>
+              <button className="lm-btn-primary" onClick={handleBulkImport} disabled={syncing || !csvPreview?.leads.length}>
+                {syncing ? 'Importing…' : csvPreview?.leads.length ? `Import ${csvPreview.leads.length}` : 'Import Now'}
+              </button>
             </div>
           </div>
         </div>

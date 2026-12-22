@@ -1,7 +1,7 @@
 # TODO: next session
 
-Last worked on: 12 December 2026. Creating and managing Facebook/Instagram ads is built, and the dashboard is redesigned.
-It has only been tested against a simulated Meta. **No real ad has been created yet.** The code is on the `meta-ads-manager` branch, not yet merged into `main`.
+Last worked on: 22 December 2026 (campaign workspace + send stress test, see 3b). Before that, 12 December: Facebook/Instagram ads and the dashboard redesign.
+The ads feature has only been tested against a simulated Meta. **No real ad has been created yet.** The code is on the `meta-ads-manager` branch, not yet merged into `main`.
 
 ## 1. Connect Meta (you)
 
@@ -34,6 +34,17 @@ Full steps: [meta_integration_guide.md](meta_integration_guide.md)
 - [ ] Send a test lead and confirm it reaches the CRM
 - [ ] If your website uses the lead form code, copy it again from Settings → Lead Capture (it now links leads to their campaign)
 - [ ] Only if other companies will connect: Meta business verification and app review
+
+## 3b. Campaign workspace (built 22 December 2026)
+
+Campaigns are now created with just a name. Inside each campaign: editable details, its own leads,
+team assignment, and Email / WhatsApp / SMS tabs. WhatsApp and SMS work without any API (sent from
+your own app, lead by lead, with the message filled in).
+
+- [ ] Run `backend/supabase/phase13_campaign_workspace.sql` in Supabase → SQL Editor (needed before deploying)
+- [ ] Optional: set `CAMPAIGN_EMAIL_CONCURRENCY` / `CAMPAIGN_EMAIL_PER_MINUTE` on the live backend
+- [ ] Send a real email campaign to 2–3 of your own addresses and check inbox vs spam
+- [ ] Rerun the stress test any time: `cd backend && node scripts/stress-campaign-send.js --leads 2000`
 
 ## 4. Improvements
 

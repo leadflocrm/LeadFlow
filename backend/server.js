@@ -26,9 +26,11 @@ import captureRoutes from './routes/capture.js';
 import engageRoutes from './routes/engage.js';
 import marketingRoutes from './routes/marketing.js';
 import sequenceRoutes from './routes/sequences.js';
+import campaignRoutes from './routes/campaigns.js';
+import { markInterruptedSends } from './services/campaignSend.js';
+import { resolveLeadCampaign } from './services/campaigns.js';
 import trackingRoutes from './routes/tracking.js';
 import { autoEnrollNewLead } from './services/sequences.js';
-import { sendEmailToLead } from './services/email.js';
 import { createLeadIngestor } from './services/leadIngest.js';
 import { runScanners } from './services/scanner.js';
 import { notify } from './services/notify.js';
@@ -697,8 +699,12 @@ app.delete('/api/auth/users/:id', auth, adminOnly, async (req, res) => {
 
     if (error) throw error;
     if (!removed || removed.length === 0) return res.status(404).json({ message: 'Employee not found.' });
-    // Also remove the login so it cannot sign in or be reused by accident.
-    await supabase.auth.admin.deleteUser(req.params.id);
+    // Also remove the login so it cannot sign in and the email can be used again.
+    const { error: authErr } = await supabase.auth.admin.deleteUser(req.params.id);
+    if (authErr) {
+      console.error('[Employee removal] login not deleted:', authErr.message);
+      return res.json({ message: 'Employee removed, but their login could not be deleted, so this email cannot be reused yet. Run supabase/phase14_employee_removal.sql, then delete the login in Supabase → Authentication → Users.', loginKept: true });
+    }
     res.json({ message: 'User deleted.' });
   } catch (e) { res.status(500).json({ message: e.message }); }
 });
@@ -707,23 +713,31 @@ app.delete('/api/auth/users/:id', auth, adminOnly, async (req, res) => {
 
 app.get('/api/leads', auth, agentOnly, async (req, res) => {
   try {
-    const { source, assignedTo } = req.query;
-    let query = supabase.from('leads').select('*').order('created_at', { ascending: false });
+    const { source, assignedTo, campaignId, noCampaign } = req.query;
+    const build = async () => {
+      // The service role bypasses RLS, so the account filter must be explicit.
+      let query = supabase.from('leads').select('*')
+        .eq('account_id', req.user.accountId)
+        .order('created_at', { ascending: false }).order('id', { ascending: true });
+      query = await scopeLeadsQuery(req, query);
+      if (source) query = query.ilike('source', `${source}`);
+      if (campaignId) query = query.eq('crm_campaign_id', campaignId);
+      else if (noCampaign === '1') query = query.is('crm_campaign_id', null);
+      // Assignment filter: 'me' → my leads, 'unassigned' → queue, or a specific agent id.
+      if (assignedTo === 'me')              query = query.eq('assigned_to', req.user._id);
+      else if (assignedTo === 'unassigned') query = query.is('assigned_to', null);
+      else if (assignedTo)                  query = query.eq('assigned_to', assignedTo);
+      return query;
+    };
 
-    // RLS handles the accountId filtering automatically based on auth context!
-    // But since the service role is running the backend, we MUST explicitly filter by req.user.accountId
-    query = query.eq('account_id', req.user.accountId);
-    query = await scopeLeadsQuery(req, query);
-
-    if (source) query = query.ilike('source', `${source}`);
-
-    // Assignment filter: 'me' → my leads, 'unassigned' → queue, or a specific agent id.
-    if (assignedTo === 'me')              query = query.eq('assigned_to', req.user._id);
-    else if (assignedTo === 'unassigned') query = query.is('assigned_to', null);
-    else if (assignedTo)                  query = query.eq('assigned_to', assignedTo);
-
-    const { data: leads, error } = await query;
-    if (error) throw error;
+    // Supabase returns at most 1000 rows per request: page through (up to 20k leads).
+    const leads = [];
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data, error } = await (await build()).range(from, from + 999);
+      if (error) throw error;
+      leads.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
 
     // Resolve assignee names in one batch so every user (agent or admin) sees
     // who a lead belongs to — without needing the admin-only team endpoint.
@@ -736,6 +750,7 @@ app.get('/api/leads', auth, agentOnly, async (req, res) => {
       companyName: l.company_name, phone: l.phone, createdAt: l.created_at,
       assigned_to: l.assigned_to,
       assigned_to_name: l.assigned_to ? (nameMap[l.assigned_to] || 'Unknown') : null,
+      crmCampaignId: l.crm_campaign_id || null,
       // Phase 1 scoring fields
       score: l.score || 0,
       priority: l.priority || 'low',
@@ -782,7 +797,9 @@ app.post('/api/leads', auth, agentOnly, enforceSubscription, async (req, res) =>
       phone: req.body.phone,
       company_name: req.body.companyName,
       deal_value: req.body.dealValue || 0,
-      assigned_to: req.body.assignedTo || null,
+      // An employee's new lead is theirs; only the manager picks someone else.
+      assigned_to: req.user.role === 'admin' ? (req.body.assignedTo || null) : req.user._id,
+      crm_campaign_id: await resolveLeadCampaign(req.user.accountId, { campaignId: req.body.campaignId, source: req.body.source || 'Manual Entry' }),
       // Scoring fields
       score: scoring.score,
       priority: scoring.priority,
@@ -827,8 +844,11 @@ app.post('/api/leads/bulk', auth, adminOnly, enforceSubscription, async (req, re
     const allowed = leads.filter(l => !se.has(emailHash(l.email)) && !sp.has(phoneHash(l.phone)));
     const suppressed = leads.length - allowed.length;
 
+    // Imported inside a campaign → every row joins it.
+    const campaignId = req.body.campaignId ? await resolveLeadCampaign(req.user.accountId, { campaignId: req.body.campaignId }) : null;
     const insertPayloads = allowed.map(l => ({
       account_id: req.user.accountId,
+      crm_campaign_id: campaignId,
       name: l.name,
       email: l.email,
       source: l.source || 'CSV Import',
@@ -1338,204 +1358,8 @@ app.get('/api/leads/export/csv', auth, adminOnly, async (req, res) => {
   } catch (e) { res.status(500).json({ message: e.message }); }
 });
 
-// ─── Campaign CRUD ────────────────────────────────────────────────────────────
-
-app.get('/api/campaigns', auth, agentOnly, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from('campaigns')
-      .select('*')
-      .eq('account_id', req.user.accountId)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    res.json(data || []);
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-app.post('/api/campaigns', auth, adminOnly, async (req, res) => {
-  try {
-    const { name, type, status, source } = req.body;
-    if (!name?.trim()) return res.status(400).json({ message: 'Campaign name is required.' });
-    const VALID_TYPES = ['WhatsApp', 'Email', 'SMS'];
-    const VALID_STATUSES = ['Draft', 'Active', 'Paused', 'Ended'];
-    if (type && !VALID_TYPES.includes(type)) return res.status(400).json({ message: 'Invalid campaign type.' });
-    if (status && !VALID_STATUSES.includes(status)) return res.status(400).json({ message: 'Invalid status.' });
-
-    const { data, error } = await supabase
-      .from('campaigns')
-      .insert([{
-        account_id: req.user.accountId,
-        name: name.trim().substring(0, 200),
-        type: type || 'WhatsApp',
-        status: status || 'Draft',
-        source: source?.trim() || null,
-      }])
-      .select()
-      .single();
-    if (error) throw error;
-    res.status(201).json(data);
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-app.patch('/api/campaigns/:id', auth, adminOnly, async (req, res) => {
-  try {
-    const { name, type, status, source } = req.body;
-    const payload = {};
-    if (name) payload.name = name.trim().substring(0, 200);
-    if (type) payload.type = type;
-    if (status) payload.status = status;
-    if (source !== undefined) payload.source = source?.trim() || null;
-    if (Object.keys(payload).length === 0) return res.status(400).json({ message: 'No fields to update.' });
-
-    const { data, error } = await supabase
-      .from('campaigns')
-      .update(payload)
-      .eq('id', req.params.id)
-      .eq('account_id', req.user.accountId)
-      .select()
-      .single();
-    if (error) throw error;
-    if (!data) return res.status(404).json({ message: 'Campaign not found.' });
-    res.json(data);
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-app.delete('/api/campaigns/:id', auth, adminOnly, async (req, res) => {
-  try {
-    const { error } = await supabase
-      .from('campaigns')
-      .delete()
-      .eq('id', req.params.id)
-      .eq('account_id', req.user.accountId);
-    if (error) throw error;
-    res.json({ message: 'Campaign deleted.' });
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-app.get('/api/campaigns/:id', auth, agentOnly, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from('campaigns')
-      .select('*')
-      .eq('id', req.params.id)
-      .eq('account_id', req.user.accountId)
-      .single();
-    if (error || !data) return res.status(404).json({ message: 'Campaign not found.' });
-    res.json(data);
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-app.get('/api/campaigns/:id/stats', auth, agentOnly, async (req, res) => {
-  try {
-    const { data: leads } = await supabase
-      .from('leads')
-      .select('status, created_at')
-      .eq('account_id', req.user.accountId)
-      .eq('campaign_id', req.params.id);
-
-    const total = (leads || []).length;
-    const converted = (leads || []).filter(l => l.status === 'Closed').length;
-    res.json({
-      totalSent: total,
-      deliveryRate: total > 0 ? ((total / total) * 100).toFixed(1) : '0',
-      openRate: '—',
-      conversionRate: total > 0 ? ((converted / total) * 100).toFixed(1) : '0',
-    });
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-app.get('/api/campaigns/:id/steps', auth, agentOnly, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from('campaign_steps')
-      .select('*')
-      .eq('campaign_id', req.params.id)
-      .eq('account_id', req.user.accountId)
-      .order('step_order', { ascending: true });
-    if (error) throw error;
-    res.json(data || []);
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-app.post('/api/campaigns/:id/steps', auth, adminOnly, async (req, res) => {
-  try {
-    const { type, config, step_order } = req.body;
-    if (!type) return res.status(400).json({ message: 'Step type is required.' });
-    const { data, error } = await supabase
-      .from('campaign_steps')
-      .insert([{ campaign_id: req.params.id, account_id: req.user.accountId, type, config: config || {}, step_order: step_order || 0 }])
-      .select()
-      .single();
-    if (error) throw error;
-    res.status(201).json(data);
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-// ─── Campaign Status ──────────────────────────────────────────────────────────
-app.post('/api/campaigns/:id/status', auth, adminOnly, async (req, res) => {
-  try {
-    const { status } = req.body;
-    const VALID_STATUSES = ['Draft', 'Active', 'Paused', 'Ended'];
-    if (!VALID_STATUSES.includes(status)) return res.status(400).json({ message: 'Invalid status. Use: Draft, Active, Paused, or Ended.' });
-    const { data, error } = await supabase
-      .from('campaigns')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', req.params.id)
-      .eq('account_id', req.user.accountId)
-      .select()
-      .single();
-    if (error) throw error;
-    if (!data) return res.status(404).json({ message: 'Campaign not found.' });
-    res.json(data);
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
-
-// ─── Campaign Execute (send emails) ──────────────────────────────────────────
-function renderTemplate(template, lead) {
-  return template
-    .replace(/\{\{name\}\}/gi, lead.name || '')
-    .replace(/\{\{company\}\}/gi, lead.company_name || '')
-    .replace(/\{\{email\}\}/gi, lead.email || '')
-    .replace(/\{\{phone\}\}/gi, lead.phone || '');
-}
-
-app.post('/api/campaigns/:id/execute', auth, adminOnly, async (req, res) => {
-  try {
-    const { data: campaign } = await supabase.from('campaigns').select('*')
-      .eq('id', req.params.id).eq('account_id', req.user.accountId).single();
-    if (!campaign) return res.status(404).json({ message: 'Campaign not found.' });
-
-    const { data: steps } = await supabase.from('campaign_steps')
-      .select('*').eq('campaign_id', req.params.id).eq('type', 'email')
-      .order('step_order', { ascending: true });
-
-    if (!steps?.length) return res.status(400).json({ message: 'No email steps found in this campaign.' });
-
-    let leadsQuery = supabase.from('leads').select('*').eq('account_id', req.user.accountId);
-    if (campaign.source) leadsQuery = leadsQuery.eq('source', campaign.source);
-    const { data: leads } = await leadsQuery;
-
-    if (!leads?.length) return res.json({ sent: 0, failed: 0, errors: [], message: 'No leads found for this campaign.' });
-
-    let sent = 0, failed = 0;
-    const errors = [];
-    for (const lead of leads) {
-      for (const step of steps) {
-        try {
-          const subject = renderTemplate(step.config?.subject || campaign.name, lead);
-          const body = renderTemplate(step.config?.body || '', lead);
-          // Same path as sequences: opt-outs honoured, tracked, unsubscribe link included.
-          await sendEmailToLead(req.user.accountId, lead.id, { subject, body, userId: req.user._id });
-          sent++;
-        } catch (e) {
-          failed++;
-          errors.push({ leadId: lead.id, email: lead.email, error: e.message });
-        }
-      }
-    }
-    res.json({ sent, failed, errors: errors.slice(0, 20), message: `${sent} emails sent, ${failed} failed.` });
-  } catch (e) { res.status(500).json({ message: safeError(e) }); }
-});
+// ─── Campaigns: see routes/campaigns.js ─────────────────────────────────────
+app.use(campaignRoutes({ recomputeAgentPerformance, resolveAgentNames }));
 
 // ─── Pipeline & Stage CRUD ────────────────────────────────────────────────────
 app.get('/api/pipelines', auth, agentOnly, async (req, res) => {
@@ -2346,6 +2170,7 @@ if (process.env.NODE_ENV !== 'test') {
     setInterval(runScanners, 60 * 1000);
     setInterval(() => syncDueIndiaMart(ingestLead).catch(e => console.error('[IndiaMART]', e.message)), 2 * 60 * 1000);
     encryptExistingSecrets().catch(e => console.error('[secrets]', e.message));
+    markInterruptedSends(); // sends cut off by a restart can be resumed from the campaign page
     console.log('👷 Background worker initialized');
   });
 }

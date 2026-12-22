@@ -3,6 +3,7 @@ import { notifyManager } from './notify.js';
 import { attributionColumns } from './attribution.js';
 import { autoEnrollNewLead } from './sequences.js';
 import { liftSuppression, recordConsent } from './privacy.js';
+import { resolveLeadCampaign } from './campaigns.js';
 
 // One entry point for every lead source (website form, API, Google Ads, Meta, WhatsApp).
 // Dedupes on Meta lead id, then email, then the last 10 phone digits. A duplicate is merged
@@ -83,6 +84,7 @@ export function createLeadIngestor({ calculateLeadScore, autoAssignLead, logLead
       meta_lead_id: input.metaLeadId || null,
       form_id: input.formId || null,
       campaign_id: input.campaignId || null,
+      crm_campaign_id: await resolveLeadCampaign(accountId, { campaignId: input.crmCampaignId, source }),
       utm: input.utm || {},
       ...attributionColumns(input),
       landing_page: clean(input.landingPage, 500),

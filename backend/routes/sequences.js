@@ -5,7 +5,7 @@ import { adminOnly } from '../middleware/role.js';
 import { leadAccess } from '../middleware/leadAccess.js';
 import { validateSteps, enrollLeads } from '../services/sequences.js';
 import { estimateWhatsAppCost, loadWaRates } from '../services/waCost.js';
-import { verifySmtp, sendRaw } from '../services/email.js';
+import { verifySmtp, sendRaw, clearSmtpCache } from '../services/email.js';
 import { dec, enc } from '../services/secrets.js';
 
 const safe = (e) => (e.status ? e.message : 'An unexpected error occurred.');
@@ -215,6 +215,7 @@ export default function sequenceRoutes() {
       }
       const { error } = await supabase.from('settings').update({ ...next, smtp_password: enc(next.smtp_password), updated_at: new Date().toISOString() }).eq('account_id', req.user.accountId);
       if (error) throw error;
+      clearSmtpCache(req.user.accountId);
       res.json({ message: next.smtp_enabled ? 'Email settings saved and verified.' : 'Email sending turned off.' });
     } catch (e) { res.status(500).json({ message: safe(e) }); }
   });

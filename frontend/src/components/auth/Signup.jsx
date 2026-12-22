@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
+import { AlertCircle, ArrowLeft } from 'lucide-react';
+import { GoogleIcon, FacebookIcon } from '../ui/BrandIcons';
 import './Login.css';
 
 const Signup = () => {
@@ -73,11 +75,13 @@ const Signup = () => {
         </div>
 
         <div className="login-heading">
-          <h1>{step === 1 ? 'Create an Account' : step === 2 ? 'Business Details' : 'Final Details'}</h1>
+          <h1>{step === 1 ? 'Create your account' : step === 2 ? 'Business details' : 'Final details'}</h1>
           <p>{step === 1 ? 'Start by setting up your admin profile' : step === 2 ? 'Tell us about your company' : 'Customize your CRM experience'}</p>
         </div>
 
-        {error && <div className="login-error"><span>⚠️</span> {error}</div>}
+        <div className="login-steps" aria-label={`Step ${step} of 3`}>{[1, 2, 3].map(n => <span key={n} className={n <= step ? 'done' : ''} />)}</div>
+
+        {error && <div className="login-error" role="alert"><AlertCircle size={16} /> <span>{error}</span></div>}
 
         <form className="login-form" onSubmit={step < 3 ? handleNext : handleSubmit}>
           {step === 1 && (
@@ -209,11 +213,11 @@ const Signup = () => {
           )}
 
           <button type="submit" className="login-btn" disabled={loading}>
-            {loading ? <span className="login-spinner" /> : (step < 3 ? 'Continue' : 'Create Account')}
+            {loading ? <span className="login-spinner" /> : (step < 3 ? 'Continue' : 'Create account')}
           </button>
 
           {step === 3 && (
-            <p style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', margin: '0.75rem 0 0' }}>
+            <p style={{ fontSize: 12.5, lineHeight: 1.6, color: 'var(--app-muted)', textAlign: 'center', margin: '4px 0 0' }}>
               By creating an account you agree to the{' '}
               <Link to="/terms" target="_blank" className="signup-link">Terms of Service</Link> and{' '}
               <Link to="/privacy" target="_blank" className="signup-link">Privacy Policy</Link>.
@@ -221,28 +225,28 @@ const Signup = () => {
           )}
           
           {step > 1 && (
-            <button type="button" className="login-btn btn-secondary" style={{ marginTop: '0.5rem', background: 'transparent' }} onClick={() => setStep(step - 1)}>
-              Back
+            <button type="button" className="login-secondary-btn" onClick={() => setStep(step - 1)}>
+              <ArrowLeft size={16} /> Back
             </button>
           )}
         </form>
 
         {step === 1 && (
           <>
-            <div className="login-divider"><span>or signup with</span></div>
+            <div className="login-divider"><span>or sign up with</span></div>
             <div className="login-social">
               <button className="social-btn google" onClick={() => handleSocialLogin('google')}>
-                <span className="social-icon">G</span> Google
+                <GoogleIcon className="social-icon" /> Google
               </button>
               <button className="social-btn facebook" onClick={() => handleSocialLogin('facebook')}>
-                <span className="social-icon">f</span> Facebook
+                <FacebookIcon className="social-icon" /> Facebook
               </button>
             </div>
           </>
         )}
 
         <div className="login-footer">
-          Already have an account? <span className="signup-link" onClick={() => navigate('/login')}>Sign in</span>
+          Already have an account? <button type="button" className="signup-link" onClick={() => navigate('/login')}>Sign in</button>
         </div>
       </div>
     </div>

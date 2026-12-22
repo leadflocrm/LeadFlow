@@ -27,6 +27,8 @@ The individual files, in the order they must run:
 | 17 | `phase10_compliance.sql` | audit_logs, consent_events, suppressions |
 | 18 | `phase11_field_sales.sql` | push_subscriptions, calls |
 | 19 | `phase12_retire_workflows.sql` | retires workflows in favour of sequences |
+| 20 | `phase13_campaign_workspace.sql` | campaign_sends, campaign details, leads.crm_campaign_id |
+| 21 | `phase14_employee_removal.sql` | lets a removed employee's login be deleted (chat_messages FK) |
 
 Every table these files create has Row Level Security enabled. The backend uses the
 service-role key (which bypasses RLS); the browser only ever gets the anon key.

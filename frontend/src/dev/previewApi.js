@@ -105,6 +105,19 @@ const AD_ROWS = [
   { id: '3', name: 'Website — Price List', objective: 'OUTCOME_TRAFFIC', status: 'PAUSED', state: 'paused', stateNote: null, dailyBudget: 500, budgetEditable: false, spend: 9800, leads: 22, cpl: 445, clicks: 640, ctr: 1.9 },
   { id: '4', name: 'Festive Creative B', objective: 'OUTCOME_LEADS', status: 'ACTIVE', state: 'rejected', stateNote: 'The image makes a claim that Meta’s policies don’t allow.', dailyBudget: 600, budgetEditable: true, spend: 0, leads: 0, cpl: null, clicks: 0, ctr: null },
 ];
+const CAMPAIGN_LIST = [
+  { id: 'cp1', name: 'Diwali 2BHK Offer', status: 'Active', source: 'Meta Ads', description: 'Diwali offer on 2BHK flats in Whitefield. Target: 40 site visits.', start_date: day(12), end_date: day(-14), budget: 150000, team: ['u-emp1', 'u-emp2'], lead_count: 248, created_at: ago(9000), updated_at: ago(60),
+    content: { email: { subject: '{{first_name}}, Diwali prices on Whitefield 2BHKs', body: 'Hi {{first_name}},\n\nThis Diwali, 2BHK homes at our Whitefield project start at ₹78L with 0% brokerage until 3 November.\n\nWould you like a site visit this weekend? Reply to this email and we will book a slot.\n\nWarm regards,\n{{my_company}}' },
+      whatsapp: { text: 'Hi {{first_name}} 👋\n\nDiwali offer at {{my_company}}: 2BHK in Whitefield from ₹78L, 0% brokerage till 3 Nov.\nReply YES for a site visit slot.' } } },
+  { id: 'cp2', name: 'Villa Launch', status: 'Draft', source: 'Website', description: null, lead_count: 64, team: [], content: {}, created_at: ago(4000) },
+  { id: 'cp3', name: 'Q3 Re-engagement', status: 'Ended', source: null, description: 'Old leads from 2025 who went quiet.', lead_count: 1310, team: [], content: {}, created_at: ago(40000) },
+];
+const CAMPAIGN_SENDS = [
+  { id: 'cs3', channel: 'whatsapp_manual', status: 'open', content: CAMPAIGN_LIST[0].content.whatsapp.text, total: 236, sent: 61, failed: 0, skipped: 0, created_at: ago(55), started_at: ago(55) },
+  { id: 'cs2', channel: 'email', status: 'running', subject: '{{first_name}}, Diwali prices on Whitefield 2BHKs', total: 191, sent: 118, failed: 3, skipped: 1, created_at: ago(2), started_at: ago(1.1), last_error: 'Mailbox unavailable: user@exmaple.com' },
+  { id: 'cs1', channel: 'email', status: 'done', subject: 'Site visits open this Sunday', total: 176, sent: 172, failed: 4, skipped: 0, created_at: ago(2900), started_at: ago(2900), finished_at: ago(2898.5) },
+];
+
 const AD_SETUP = () => {
   const fresh = new URLSearchParams(location.search).has('setup'); // ?setup=1 shows the checklist
   return { appConfigured: true, connected: true, expired: false, missingPermissions: fresh ? ['ads_management', 'pages_manage_ads'] : [], page: { id: 'pg1', name: 'Acme Realty Pune' },
@@ -178,13 +191,21 @@ const ROUTES = [
     const perMonth = annual ? Math.round(monthly * 0.8 * 100) / 100 : monthly;
     return { currency: 'USD', cycle: body?.cycle, employees: e, features: f, lines, monthlyBeforeDiscount: monthly, perMonth, total: annual ? perMonth * 12 : perMonth, annualSavings: annual ? Math.round(monthly * 12 * 0.2) : 0 };
   }],
-  [/\/api\/campaigns$/, () => [
-    { id: 'cp1', name: 'Diwali WhatsApp Blast', type: 'WhatsApp', status: 'Active', source: 'Meta Ads', created_at: ago(9000) },
-    { id: 'cp2', name: 'Villa Launch Emailer', type: 'Email', status: 'Draft', source: 'Website', created_at: ago(4000) },
-    { id: 'cp3', name: 'Q3 Re-engagement', type: 'WhatsApp', status: 'Completed', source: null, created_at: ago(40000) }]],
-  [/\/api\/campaigns\/[^/]+\/stats$/, () => ({ totalSent: 412, deliveryRate: '97.3', openRate: '—', conversionRate: '4.1' })],
-  [/\/api\/campaigns\/[^/]+\/steps$/, () => []],
-  [/\/api\/campaigns\/[^/]+$/, () => ({ id: 'cp1', name: 'Diwali WhatsApp Blast', type: 'WhatsApp', status: 'Active', source: 'Meta Ads', created_at: ago(9000) })],
+  [/\/api\/campaigns$/, () => CAMPAIGN_LIST],
+  [/\/api\/campaigns\/[^/]+\/summary$/, () => ({
+    total: 248, unassigned: 37, emailable: 191, whatsappable: 236, withPhone: 240, won: 9, wonValue: 10400000,
+    byStatus: { New: 96, Contacted: 71, 'In Progress': 52, Closed: 9, Lost: 20 },
+    byAgent: [{ id: 'u-emp1', name: 'Rahul Verma', count: 118 }, { id: 'u-emp2', name: 'Sneha Iyer', count: 93 }],
+    sends: CAMPAIGN_SENDS, whatsappApi: false, emailDefaults: { concurrency: 3, perMinute: 120 } })],
+  [/\/api\/campaigns\/[^/]+\/sends$/, () => CAMPAIGN_SENDS],
+  [/\/api\/campaign-sends\/[^/]+\/queue$/, () => ({
+    send: CAMPAIGN_SENDS[0], counts: { total: 236, done: 61, remaining: 175 },
+    items: LEADS.slice(0, 12).map(l => {
+      const text = `Hi ${l.name.split(' ')[0]} 👋\n\nDiwali offer at Acme Realty: 2BHK in Whitefield from ₹78L, 0% brokerage till 3 Nov.\nReply YES for a site visit slot.`;
+      return { leadId: l.id, name: l.name, phone: l.phone.replace(/\s/g, ''), text, assignedTo: l.assigned_to ? 'Rahul Verma' : null, link: `https://wa.me/${l.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}` };
+    }) })],
+  [/\/api\/campaigns\/[^/]+$/, () => CAMPAIGN_LIST[0]],
+  [/\/api\/auth\/users$/, () => TEAM],
   [/\/api\/pipelines$/, () => [{ id: 'p1', name: 'Sales', is_default: true }]],
   [/\/api\/stages\//, () => STATUSES.map((n, i) => ({ id: `st${i}`, name: n, stage_order: i }))],
   [/\/api\/messages/, () => [
@@ -214,6 +235,10 @@ export async function previewFetch(url, opts = {}) {
     if (/\/estimate$/.test(path)) data = { category: 'marketing', messages: 96, invalidPhones: 2, lines: [], total: 1.15, currency: 'USD' };
   } else {
     data = { message: 'Saved (preview mode — nothing was sent).', ok: true };
+    if (/\/campaigns\/[^/]+\/audience$/.test(path)) data = { count: body?.channel === 'email' ? 191 - (body?.filter?.statuses?.length || 0) * 23 : 236 - (body?.filter?.statuses?.length || 0) * 27 };
+    if (/\/campaigns\/[^/]+\/sends$/.test(path)) data = { ...CAMPAIGN_SENDS[0], id: 'cs-new' };
+    if (/\/campaigns$/.test(path) && method === 'POST') data = { ...CAMPAIGN_LIST[0], id: 'cp1', name: body?.name };
+    if (/\/campaigns\/[^/]+$/.test(path) && method === 'PATCH') data = { ...CAMPAIGN_LIST[0], ...body, content: { ...CAMPAIGN_LIST[0].content, ...(body?.content || {}) } };
     if (/\/meta\/ads\/image$/.test(path)) data = { hash: 'a'.repeat(32) };
     if (/\/meta\/ads\/forms$/.test(path)) data = { id: '13', name: body?.name || 'New form' };
   }

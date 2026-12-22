@@ -1,5 +1,7 @@
 import React from 'react';
+import { Lock, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import './ui/StatusPage.css';
 
 const LicenseBlocked = () => {
   const { logout } = useAuth();
@@ -7,15 +9,17 @@ const LicenseBlocked = () => {
   try { message = sessionStorage.getItem('license_message') || message; } catch { /* storage unavailable */ }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--app-bg)', color: 'var(--app-heading)', padding: 24 }}>
-      <div style={{ maxWidth: 440, textAlign: 'center' }}>
-        <h1>Access paused</h1>
-        <p style={{ margin: '12px 0 24px' }}>{message}</p>
-        <p style={{ opacity: 0.7 }}>Contact your account representative to renew or reactivate your license. Your data is safe.</p>
-        <button onClick={async () => { await logout(); window.location.href = '/login'; }}
-          style={{ marginTop: 20, padding: '10px 18px', borderRadius: 8, border: '1px solid #555', background: 'transparent', color: 'inherit', cursor: 'pointer' }}>
-          Sign out
-        </button>
+    <div className="sp-page">
+      <div className="sp-card">
+        <div className="sp-icon"><Lock size={24} /></div>
+        <h1 className="sp-title">Access paused</h1>
+        <p className="sp-text" style={{ marginBottom: 10, color: 'var(--app-heading)' }}>{message}</p>
+        <p className="sp-text">Contact your account representative to renew or reactivate your license. Your data is safe.</p>
+        <div className="sp-actions">
+          <button className="sp-btn" onClick={async () => { await logout(); window.location.href = '/login'; }}>
+            <LogOut size={16} /> Sign out
+          </button>
+        </div>
       </div>
     </div>
   );
