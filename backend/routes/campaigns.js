@@ -8,7 +8,7 @@ import { getWhatsAppConfig, isConfigured, normalizePhone, getTemplate, templateP
 import { notify } from '../services/notify.js';
 import { clearCampaignCache } from '../services/campaigns.js';
 import {
-  campaignLeads, reachedLeadIds, startSend, cancelSend, waLink, smsLink, toVCard, EMAIL_DEFAULTS,
+  campaignLeads, reachedLeadIds, startSend, cancelSend, sendActive, waLink, smsLink, toVCard, EMAIL_DEFAULTS,
 } from '../services/campaignSend.js';
 
 // A campaign is created with just a name. Everything else — details, leads, the team
@@ -383,8 +383,9 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       }
 
       if (AUTOMATED.includes(channel)) {
-        const { data: busy } = await supabase.from('campaign_sends').select('id')
+        const { data: busy, error: busyError } = await supabase.from('campaign_sends').select('id')
           .eq('campaign_id', c.id).eq('channel', channel).in('status', ['queued', 'running']).limit(1);
+        if (busyError) throw busyError;
         if (busy?.length) return res.status(409).json({ message: 'A send on this channel is already running for this campaign.' });
       }
 
@@ -399,6 +400,7 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
         subject: subject || null, content: content || null, options, total, created_by: req.user._id,
         ...(MANUAL.includes(channel) ? { started_at: new Date().toISOString() } : {}),
       }]).select().single();
+      if (error?.code === '23505') return res.status(409).json({ message: 'There is already an active send on this channel.' });
       if (error) throw error;
 
       // Keep the latest message as the campaign's saved draft for that channel.
@@ -457,7 +459,10 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       if (!s) return;
       if (!['queued', 'running', 'open'].includes(s.status)) return res.status(400).json({ message: 'This send has already finished.' });
       const status = s.status === 'open' ? 'done' : 'cancelled';
-      await supabase.from('campaign_sends').update({ status, finished_at: new Date().toISOString() }).eq('id', s.id);
+      const { data, error } = await supabase.from('campaign_sends').update({ status, finished_at: new Date().toISOString() })
+        .eq('account_id', req.user.accountId).eq('id', s.id).eq('status', s.status).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(409).json({ message: 'Send status changed. Refresh and try again.' });
       cancelSend(s.id);
       res.json({ ...s, status, message: status === 'done' ? 'Queue closed.' : 'Stopping… messages already sent stay sent.' });
     } catch (e) { res.status(500).json({ message: safe(e) }); }
@@ -472,7 +477,12 @@ export default function campaignRoutes({ recomputeAgentPerformance, resolveAgent
       if (!AUTOMATED.includes(s.channel) || !retryable) {
         return res.status(400).json({ message: 'Only a stopped email or WhatsApp API send, or one with failures, can be resumed.' });
       }
-      await supabase.from('campaign_sends').update({ status: 'queued', last_error: null }).eq('id', s.id);
+      if (sendActive(s.id)) return res.status(409).json({ message: 'Still stopping. Try again shortly.' });
+      const { data, error } = await supabase.from('campaign_sends').update({ status: 'queued', last_error: null, finished_at: null })
+        .eq('account_id', req.user.accountId).eq('id', s.id).eq('status', s.status).select('id').maybeSingle();
+      if (error?.code === '23505') return res.status(409).json({ message: 'Another send is active on this channel.' });
+      if (error) throw error;
+      if (!data) return res.status(409).json({ message: 'Send status changed. Refresh and try again.' });
       startSend(s.id);
       res.json({ ...s, status: 'queued', message: 'Resuming. Leads already reached are skipped.' });
     } catch (e) { res.status(500).json({ message: safe(e) }); }

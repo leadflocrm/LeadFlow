@@ -1536,3 +1536,10 @@ CREATE INDEX IF NOT EXISTS idx_conversations_campaign_send ON conversations (cam
 ALTER TABLE public.chat_messages DROP CONSTRAINT IF EXISTS chat_messages_user_id_fkey;
 ALTER TABLE public.chat_messages
   ADD CONSTRAINT chat_messages_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+-- phase15_campaign_guard.sql
+-- Run after phase 14 with automated campaigns stopped. Existing duplicate
+-- active rows must be reviewed before this index can be created.
+CREATE UNIQUE INDEX IF NOT EXISTS campaign_single_active_channel
+  ON campaign_sends (account_id, campaign_id, channel)
+  WHERE channel IN ('email', 'whatsapp_api') AND status IN ('queued', 'running');
