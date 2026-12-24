@@ -1,3 +1,4 @@
+import { dashboardReport } from '../../utils/dashboardReport';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Megaphone } from 'lucide-react';
@@ -34,12 +35,14 @@ const Dashboard = () => {
     Promise.all([
       roi(now - (days - 1) * DAY, now, '&dashboard=1'),
       roi(now - (2 * days - 1) * DAY, now - days * DAY).catch(() => null)
-    ]).then(([a, b]) => {
+    ]).then(async ([a, b]) => {
       if (!alive) return;
-      if (!a.ok || !Array.isArray(a.data?.recent)) return setError('Dashboard unavailable. Check the API and try again.');
-      const compare = b?.ok && !b.data.truncated && !a.data.truncated;
-      setReport({ now: a.data, before: compare ? b.data.totals : {} });
-      if (a.data.truncated) setError('Partial report. Choose a shorter date range.');
+      if (!a.ok) return setError('Dashboard unavailable. Check the API and try again.');
+      const current = await dashboardReport(a.data, () => authFetch(`${API}/api/leads`));
+      if (!alive) return;
+      const compare = b?.ok && b.data?.totals && !b.data.truncated && !current.truncated;
+      setReport({ now: current, before: compare ? b.data.totals : {} });
+      if (current.truncated) setError('Partial report. Choose a shorter date range.');
       else if (!compare) setError('Previous period unavailable. Comparisons are hidden.');
     }).catch(() => alive && setError('Could not reach the server.'));
     return () => { alive = false; };
