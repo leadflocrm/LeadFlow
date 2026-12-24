@@ -241,8 +241,6 @@ export async function previewFetch(url, opts = {}) {
     const hit = ROUTES.find(([re]) => re.test(path));
     data = hit ? hit[1](body, new URLSearchParams(query), path) : [];
     if (/\/enroll$/.test(path)) data = { leads: 42, withPhone: 40, withEmail: 31, whatsapp: { perStep: [{ step: 'welcome_offer', total: 0.48 }], total: 0.48, currency: 'USD' }, message: 'Added 42 leads.' };
-    if (path === '/api/campaigns/send-whatsapp') data = { success: true, waMessageId: 'preview-' + Date.now() };
-    if (path === '/api/ai/generate-message') data = { variants: [{ body: 'Hi {{name}}, would you like to schedule a visit this week?' }], fallback: true };
     if (/\/estimate$/.test(path)) data = { category: 'marketing', messages: 96, invalidPhones: 2, lines: [], total: 1.15, currency: 'USD' };
   } else {
     data = { message: 'Saved (preview mode — nothing was sent).', ok: true };
@@ -252,6 +250,8 @@ export async function previewFetch(url, opts = {}) {
     if (/\/campaigns\/[^/]+$/.test(path) && method === 'PATCH') data = { ...CAMPAIGN_LIST[0], ...body, content: { ...CAMPAIGN_LIST[0].content, ...(body?.content || {}) } };
     if (/\/meta\/ads\/image$/.test(path)) data = { hash: 'a'.repeat(32) };
     if (/\/meta\/ads\/forms$/.test(path)) data = { id: '13', name: body?.name || 'New form' };
+    if (path === '/api/campaigns/send-whatsapp') data = { success: true, waMessageId: 'preview-' + Date.now() };
+    if (path === '/api/ai/generate-message') data = { variants: [{ body: 'Hi {{name}}, would you like to schedule a visit this week?' }], fallback: true };
   }
   return {
     ok: true, status: 200, data,

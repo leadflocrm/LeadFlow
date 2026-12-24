@@ -64,3 +64,11 @@ it('labels a fallback draft and fills lead fields without sending', async () => 
   expect(input.value).toBe('Hello Alex');
   expect(request.mock.calls.some(([url]) => url.endsWith('send-whatsapp'))).toBe(false);
 });
+
+it('supports preview drafting and WhatsApp acceptance through POST without contacting a provider', async () => {
+  const { previewFetch } = await import('../src/dev/previewApi');
+  const draft = await previewFetch('/api/ai/generate-message', { method: 'POST' });
+  expect(draft.data.variants[0].body).toContain('{{name}}');
+  const sent = await previewFetch('/api/campaigns/send-whatsapp', { method: 'POST' });
+  expect(sent.data.waMessageId).toMatch(/^preview-/);
+});
