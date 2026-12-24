@@ -1,9 +1,18 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { checkReleaseConfig } from './releaseConfig.js'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: "leadflow-release-check",
+    apply: "build",
+    config(_, { mode }) {
+      if (process.env.VERCEL_ENV === "production" || process.env.LEADFLOW_RELEASE === "1") {
+        checkReleaseConfig(loadEnv(mode, process.cwd(), "VITE_"));
+      }
+    },
+  }],
   build: {
     rolldownOptions: {
       output: {

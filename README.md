@@ -16,6 +16,10 @@ LeadFlow is a state-of-the-art SaaS platform built for modern marketing teams. I
 - **Database / Auth**: Supabase (PostgreSQL).
 - **AI Engine**: `@google/generative-ai` (Gemini 3.5 Flash).
 
+## Deployment
+
+See [release checks](RELEASE.md) for configuration, the campaign migration, staging and rollback.
+
 ## 🚀 Quick Start (Local Development)
 
 ### 1. Backend Setup
@@ -25,7 +29,7 @@ LeadFlow is a state-of-the-art SaaS platform built for modern marketing teams. I
    ```
 2. Install dependencies:
    ```bash
-   npm install
+   npm ci
    ```
 3. Copy the environment template and fill in your keys:
    ```bash
@@ -44,7 +48,7 @@ LeadFlow is a state-of-the-art SaaS platform built for modern marketing teams. I
    ```
 2. Install dependencies:
    ```bash
-   npm install
+   npm ci
    ```
 3. Start the Vite dev server:
    ```bash
@@ -53,7 +57,7 @@ LeadFlow is a state-of-the-art SaaS platform built for modern marketing teams. I
 
 ## 🧪 Testing & CI/CD
 This project uses **Jest + Supertest** for the backend API testing and **Vitest + React Testing Library** for the frontend component testing.
-A GitHub Actions workflow is included (`.github/workflows/main.yml`) to automatically test the codebase on push and deploy the frontend to Vercel and the backend to Render.
+GitHub Actions runs tests. Vercel and Render deploy through their own Git integrations.
 
 To run tests locally:
 ```bash

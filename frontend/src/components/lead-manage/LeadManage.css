@@ -792,3 +792,20 @@
 .lm-nba { border-radius: 6px; }
 .lm-btn-secondary, .lm-view-btn { display: inline-flex; align-items: center; gap: 6px; }
 .lm-modal-close { display: grid; place-items: center; }
+
+.lm-page { container: pipeline / inline-size; }
+@container pipeline (max-width: 1040px) {
+  .lm-stats-bar { flex-wrap: wrap; align-items: stretch; }
+  .lm-stats-bar .lm-stat { flex: 1 1 auto; padding: 8px 12px; min-width: 0; }
+  .lm-stats-bar .lm-actions-right { flex: 1 1 100%; flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+  .lm-stat-div { display: none; }
+  .lm-stat-val { overflow-wrap: anywhere; white-space: normal; }
+}
+@container pipeline (max-width: 540px) {
+  .lm-stats-bar { display: grid; grid-template-columns: 1fr 1fr 1.4fr; }
+  .lm-stats-bar .lm-stat { padding: 6px 8px; }
+  .lm-stats-bar .lm-stat-label { white-space: normal; }
+  .lm-stats-bar .lm-stat-val { font-size: 14px; }
+  .lm-stats-bar .lm-actions-right { grid-column: 1 / -1; margin: 0; }
+  .lm-stats-bar .lm-stat:nth-child(5) { grid-area: 1 / 3 / 3 / 4; justify-content: center; }
+}

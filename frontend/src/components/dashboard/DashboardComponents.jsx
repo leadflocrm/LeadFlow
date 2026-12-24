@@ -1,5 +1,4 @@
 import React from 'react';
-import { TrendingUp, TrendingDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import './DashboardComponents.css';
 import { useMoney } from '../../utils/money';
@@ -81,41 +80,3 @@ export const LeadListPanel = ({ leads = [] }) => {
     </div>
   );
 };
-
-// ── Team Performance — mock data (no team API yet) ────────────────────────
-export const TeamPerformance = () => {
-  const data = [
-    { name: 'Vikram Singh', leads: 82, closed: 24, trend: 'up' },
-    { name: 'Ananya Rao',   leads: 68, closed: 18, trend: 'up' },
-    { name: 'Karthik N',   leads: 52, closed: 12, trend: 'up' },
-    { name: 'Meera Joshi', leads: 41, closed:  9, trend: 'down' },
-  ];
-  return (
-    <div className="dc-team-table">
-      {data.map((m, i) => (
-        <div key={i} className="dc-team-row">
-          <span className="dc-rank">{i + 1}</span>
-          <div className="dc-avatar-sm">{m.name[0]}</div>
-          <div className="dc-info">
-            <p className="dc-name">{m.name}</p>
-            <p className="dc-sub">{m.leads} leads</p>
-          </div>
-          <div className="dc-bar-wrap">
-            <div
-              className="dc-bar-fill"
-              style={{ width: `${Math.round((m.closed / 30) * 100)}%` }}
-            />
-          </div>
-          <p className={`dc-trend ${m.trend}`}>
-            {m.trend === 'up' ? <TrendingUp size={12} /> : <TrendingDown size={12} />} {m.closed}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-// ── Kept for any remaining import compatibility ────────────────────────────
-export const MetricsBar     = () => null;
-export const PipelineFunnel = () => null;
-export const TaskList       = () => null;

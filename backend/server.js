@@ -1526,10 +1526,10 @@ app.get('/api/messages', auth, leadAccess, async (req, res) => {
       .select('*')
       .eq('account_id', req.user.accountId)
       .eq('lead_id', lead_id)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false }).order('id', { ascending: false })
       .limit(100);
     if (error) throw error;
-    res.json(data || []);
+    res.json((data || []).reverse());
   } catch (e) { res.status(500).json({ message: safeError(e) }); }
 });
 
@@ -2218,6 +2218,7 @@ app.use((err, _req, res, _next) => {
 
 // ─── Start server + background worker ────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {
+  await markInterruptedSends(); // recover before accepting any new campaign jobs
   app.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
     // Wire up worker AFTER server starts (ensures triggerWorker is declared)
@@ -2225,7 +2226,6 @@ if (process.env.NODE_ENV !== 'test') {
     setInterval(runScanners, 60 * 1000);
     setInterval(() => syncDueIndiaMart(ingestLead).catch(e => console.error('[IndiaMART]', e.message)), 2 * 60 * 1000);
     encryptExistingSecrets().catch(e => console.error('[secrets]', e.message));
-    markInterruptedSends(); // sends cut off by a restart can be resumed from the campaign page
     console.log('👷 Background worker initialized');
   });
 }

@@ -19,7 +19,7 @@ const PRESETS = [
 
 const rangeFor = (id) => {
   const to = new Date();
-  if (id === 'month') return { from: ymd(new Date(to.getFullYear(), to.getMonth(), 1)), to: ymd(to) };
+  if (id === 'month') return { from: ymd(new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), 1))), to: ymd(to) };
   const p = PRESETS.find(x => x.id === id);
   return { from: ymd(to.getTime() - (p.days - 1) * DAY), to: ymd(to) };
 };
@@ -267,7 +267,7 @@ const MarketingROI = () => {
       {noSpend && (
         <p className="roi-notice">No ad spend recorded for this period, so cost metrics are blank. Connect your Meta ad account in <a href="/app/settings/meta-ads">Settings → Meta Connection</a>, or click <strong>Add spend</strong>.</p>
       )}
-      {data.truncated && <p className="roi-notice">Showing the first 50,000 leads. Pick a shorter range for exact totals.</p>}
+      {data.truncated && <p className="roi-notice">Partial results. A report limit was reached. Choose a shorter date range.</p>}
 
       <div className="eg-stats roi-kpis">
         <div className="eg-stat"><div className="k">Ad spend</div><div className="v">{money(t.spend)}</div></div>

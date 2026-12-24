@@ -43,3 +43,9 @@
 .sq-item .eg-actions .eg-btn { flex: 1; justify-content: center; }
 .sq-status { display: inline-flex; align-items: center; gap: 6px; }
 .sq-live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+
+.sq-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px),1fr)); }
+.sq-item { min-width: 0; overflow-wrap: anywhere; }
+.sq-item-head { flex-wrap: wrap; }
+.sq-item-head h2 { flex: 1 0 min(100%, 120px); }
+.sq-head-actions { margin-left: auto; margin-right: 0; }

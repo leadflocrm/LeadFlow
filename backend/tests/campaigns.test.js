@@ -70,3 +70,22 @@ describe('mail errors', () => {
     expect(isTransientMailError(new Error('x'))).toBe(false);
   });
 });
+
+describe('concurrent send safety', () => {
+  it('never reserves past the last recipient with uneven batches', async () => {
+    const seen = [];
+    const result = await runPool([1, 2, 3, 4], async lead => seen.push(lead), { concurrency: 3 });
+    expect(seen.sort()).toEqual([1, 2, 3, 4]);
+    expect(result.sent).toBe(4);
+  });
+  it('rechecks cancellation after a rate-limit wait', async () => {
+    let stop = false;
+    const seen = [];
+    const result = await runPool([1, 2, 3], async lead => {
+      seen.push(lead);
+      stop = true;
+    }, { concurrency: 3, perMinute: 600, isCancelled: () => stop });
+    expect(seen).toEqual([1]);
+    expect(result.aborted).toBe('cancelled');
+  });
+});

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../supabaseClient';
-import { MessagesSquare, Search, X, Building2, Lock, CheckCheck, AlertTriangle, Sparkles, SendHorizontal, Smartphone, Zap } from 'lucide-react';
+import { MessagesSquare, Search, X, Building2, ArrowLeft, AlertTriangle, Sparkles, SendHorizontal, Smartphone, Zap } from 'lucide-react';
 import { useMoney } from '../../utils/money';
 import './Chat.css';
 import { asArray } from '../../utils/asArray';
@@ -16,9 +16,6 @@ const STATUS_COLORS = {
   Closed: '#10B981',
   Lost: '#EF4444',
 };
-
-// Legacy in-memory fallback (cleared when lead is selected and DB loads)
-const messagesStore = {};
 
 const Chat = () => {
   const money = useMoney();
@@ -36,8 +33,14 @@ const Chat = () => {
   const [assignmentFilter, setAssignmentFilter] = useState(() => (isAdmin ? 'All' : 'Mine'));
   const [availableUsers, setAvailableUsers] = useState([]);
   const [aiSuggestion, setAiSuggestion] = useState('');
+  const [fallback, setFallback] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setParams] = useSearchParams();
+  const [loadError, setLoadError] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const selection = useRef(0);
+  const drafts = useRef(new Map());
   const bottomRef = useRef();
   const inputRef = useRef();
 
@@ -56,19 +59,34 @@ const Chat = () => {
   // Deep link from My Day / notifications: /app/chat?lead=<id>
   const deepLinkId = searchParams.get('lead');
   useEffect(() => {
-    if (!deepLinkId || !leads.length || selectedLead) return;
+    if (!deepLinkId) {
+      selection.current++;
+      setSelectedLead(null);
+      setNotice('');
+      return;
+    }
+    if (!leads.length || deepLinkId === (selectedLead?.id || selectedLead?._id)) return;
     const found = leads.find(l => (l.id || l._id) === deepLinkId);
-    if (found) { setAssignmentFilter('All'); selectLead(found); }
+    if (found) {
+      if (found.assigned_to !== user?.id && !isAdmin) setAssignmentFilter('All');
+      selectLead(found);
+    } else {
+      selection.current++;
+      setSelectedLead(null);
+      setNotice('This conversation is unavailable.');
+    }
   }, [deepLinkId, leads]);
 
   // Live updates: replies from the lead and messages sent by teammates appear instantly.
   const selectedId = selectedLead ? (selectedLead.id || selectedLead._id) : null;
   useEffect(() => {
     if (!selectedId) return undefined;
+    const version = selection.current;
     const channel = supabase
       .channel(`chat-${selectedId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `lead_id=eq.${selectedId}` }, ({ new: m }) => {
-        if (m.direction === 'outbound' && m.user_id === user?.id) return; // already shown optimistically
+        if (m.lead_id !== selectedId || selection.current !== version) return;
+        if (m.direction === 'outbound' && m.user_id === user?.id) return; // confirmed by the send response
         setMessages(prev => prev.some(x => x.id === m.id) ? prev : [...prev, {
           id: m.id, from: m.direction === 'outbound' ? 'me' : 'them', text: m.content, time: m.created_at,
         }]);
@@ -82,10 +100,13 @@ const Chat = () => {
   }, [selectedLead]);
 
   const fetchLeads = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const r = await authFetch(`${API}/api/leads`);
-      setLeads(r.ok ? asArray(await r.json()) : []);
-    } catch (e) { console.error(e); }
+      if (!r.ok) throw new Error();
+      setLeads(asArray(await r.json()));
+    } catch { setLoadError(true); }
     finally { setLoading(false); }
   };
 
@@ -103,66 +124,58 @@ const Chat = () => {
     try {
       const r = await authFetch(`${API}/api/settings/whatsapp`);
       const d = await r.json();
-      setWaEnabled(!!d.connected);
+      setWaEnabled(r.ok && !!d.connected && d.whatsappEnabled !== false);
     } catch { /* treat as not connected */ }
   };
 
   const selectLead = async (lead) => {
+    const request = ++selection.current;
+    const id = lead.id || lead._id;
     setSelectedLead(lead);
     setMessages([]);
+    setNotice('');
+    setAiSuggestion('');
+    setInput(drafts.current.get(id) || '');
+    setHistoryLoading(true);
     try {
-      const r = await authFetch(`${API}/api/messages?lead_id=${lead.id || lead._id}`);
-      if (r.ok) {
-        const history = await r.json();
-        const mapped = history.map(m => ({
-          id: m.id,
-          from: m.direction === 'outbound' ? 'me' : 'them',
-          text: m.content,
-          time: m.created_at,
-        }));
-        setMessages(mapped.length > 0 ? mapped : [{
-          id: 'init', from: 'system',
-          text: `Conversation with ${lead.name} · ${lead.source || 'Direct'}`,
-          time: new Date(),
-        }]);
-      }
+      const r = await authFetch(`${API}/api/messages?lead_id=${id}`);
+      if (!r.ok) throw new Error();
+      const history = await r.json();
+      if (request !== selection.current) return;
+      const mapped = history.map(m => ({
+        id: m.id, from: m.direction === 'outbound' ? 'me' : 'them', text: m.content, time: m.created_at
+      }));
+      const ids = new Set(mapped.map(m => m.id));
+      setMessages(current => [...mapped, ...current.filter(m => !ids.has(m.id))]);
     } catch {
-      setMessages([{ id: 'init', from: 'system', text: `Conversation with ${lead.name}`, time: new Date() }]);
-    }
+      if (request === selection.current) setNotice('Could not load message history. Reopen the conversation to retry.');
+    } finally { if (request === selection.current) setHistoryLoading(false); }
+  };
+
+  const editDraft = value => {
+    drafts.current.set(selectedId, value);
+    setInput(value);
   };
 
   const sendMessage = async () => {
     const text = input.trim();
-    if (!text || !selectedLead) return;
+    if (!text || !selectedId || sending || !waEnabled || historyLoading) return;
+    const request = selection.current;
     setSending(true);
-    const leadId = selectedLead.id || selectedLead._id;
-
-    const optimistic = { id: `opt-${Date.now()}`, from: 'me', text, time: new Date() };
-    setMessages(prev => [...prev, optimistic]);
-    setInput('');
-
+    setNotice('');
     try {
-      if (waEnabled) {
-        // Server sends via WhatsApp and records the message in chat history.
-        const r = await authFetch(`${API}/api/campaigns/send-whatsapp`, {
-          method: 'POST',
-          body: JSON.stringify({ leadId, message: text }),
-        });
-        const d = await r.json();
-        setMessages(prev => [...prev, r.ok
-          ? { id: `ack-${Date.now()}`, from: 'system', text: 'Sent via WhatsApp', time: new Date() }
-          : { id: `err-${Date.now()}`, from: 'system', text: `Not sent: ${d.message || 'failed to send'}`, time: new Date() }]);
-      } else {
-        await authFetch(`${API}/api/messages`, {
-          method: 'POST',
-          body: JSON.stringify({ lead_id: leadId, content: text, direction: 'outbound' }),
-        });
-      }
-    } catch {
-      setMessages(prev => [...prev, { id: `err-${Date.now()}`, from: 'system', text: 'Not sent: failed to send', time: new Date() }]);
-    } finally {
-      setSending(false);
-    }
+      const r = await authFetch(`${API}/api/campaigns/send-whatsapp`, {
+        method: 'POST', body: JSON.stringify({ leadId: selectedId, message: text })
+      });
+      const result = await r.json();
+      if (!r.ok || !result.success || !result.waMessageId) throw new Error(!r.ok && result.message || 'Send unconfirmed. Check WhatsApp before retrying.');
+      drafts.current.delete(selectedId);
+      if (request !== selection.current) return;
+      setMessages(prev => [...prev, { id: result.waMessageId, from: 'me', text, time: new Date() }]);
+      setInput('');
+    } catch (e) {
+      if (request === selection.current) setNotice(e.message || 'Send unconfirmed. Check history before retrying.');
+    } finally { setSending(false); }
   };
 
   const handleKeyDown = (e) => {
@@ -187,10 +200,11 @@ const Chat = () => {
   const initials = (n) =>
     n ? n.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) : '?';
 
-  const lastMsg = () => 'Click to open conversation';
+  const contactLabel = lead => lead.phone || lead.email || 'No contact details';
 
   const fetchAiSuggestion = async () => {
     if (!selectedLead) return;
+    const request = selection.current;
     setSuggesting(true);
     try {
       const r = await authFetch(`${API}/api/ai/generate-message`, {
@@ -199,9 +213,16 @@ const Chat = () => {
       });
       if (r.ok) {
         const data = await r.json();
-        if (data.variants?.[0]) setAiSuggestion(data.variants[0].body || data.variants[0]);
+        const suggestion = data.variants?.[0]?.body || data.variants?.[0];
+        if (typeof suggestion !== 'string') throw new Error();
+        if (request === selection.current) {
+          setFallback(!!data.fallback);
+          const fields = { name: selectedLead.name || 'there', company: selectedLead.companyName || 'your team' };
+          setAiSuggestion(suggestion.replace(/{{\s*(name|company)\s*}}/gi, (_, key) => fields[key.toLowerCase()]));
+        }
       }
-    } catch {/* silent */}
+      else throw new Error();
+    } catch { if (request === selection.current) setNotice('AI suggestion unavailable. You can still write a reply.'); }
     finally { setSuggesting(false); }
   };
 
@@ -227,7 +248,7 @@ const Chat = () => {
   });
 
   return (
-    <div className="wa-page">
+    <div className={`wa-page${selectedLead ? ' chat-open' : ''}`}>
       {/* ── Left Sidebar ─────────────────────────────────── */}
       <aside className="wa-sidebar">
         {/* Sidebar Header */}
@@ -285,21 +306,24 @@ const Chat = () => {
 
         {/* Lead List */}
         <div className="wa-lead-list">
+          {!selectedLead && notice && <p className="wa-service-warn" role="alert">{notice}</p>}
           {loading ? (
             Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="wa-skel-item" />
             ))
-          ) : filteredLeads.length === 0 ? (
+          ) : loadError ? <div role="alert">Could not load chats. <button onClick={fetchLeads}>Retry</button></div> : filteredLeads.length === 0 ? (
             <div className="wa-empty-list">No leads found</div>
           ) : (
             filteredLeads.map((lead) => {
               const isActive = selectedLead?._id === lead._id;
-              const hasMessages = messagesStore[lead._id]?.length > 1;
+
               return (
                 <div
                   key={lead._id}
                   className={`wa-lead-item ${isActive ? 'active' : ''}`}
-                  onClick={() => selectLead(lead)}
+                  role="button" tabIndex={0}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }}
+                  onClick={() => setParams({ lead: lead.id || lead._id })}
                 >
                   <div
                     className="wa-lead-item-avatar"
@@ -316,7 +340,7 @@ const Chat = () => {
                       <span className="wa-lead-item-time">{fmtDate(lead.createdAt)}</span>
                     </div>
                     <div className="wa-lead-item-bottom">
-                      <span className="wa-lead-item-preview">{lastMsg(lead)}</span>
+                      <span className="wa-lead-item-preview">{contactLabel(lead)}</span>
                       <span
                         className="wa-status-dot"
                         style={{ background: STATUS_COLORS[lead.status] }}
@@ -330,7 +354,7 @@ const Chat = () => {
                       )}
                     </div>
                   </div>
-                  {hasMessages && <div className="wa-unread-dot" />}
+
                 </div>
               );
             })
@@ -344,6 +368,7 @@ const Chat = () => {
           <>
             {/* Chat Header */}
             <div className="wa-chat-header">
+              <button type="button" className="wa-return" aria-label="Back to conversations" onClick={() => setParams({}, { replace: true })}><ArrowLeft size={20} /></button>
               <div
                 className="wa-chat-avatar"
                 style={{
@@ -383,7 +408,8 @@ const Chat = () => {
             {/* Messages */}
             <div className="wa-messages">
               {/* WhatsApp watermark */}
-              <div className="wa-watermark"><Lock size={12} /> Messages are end-to-end encrypted via WhatsApp API</div>
+              {historyLoading && <p role="status">Loading conversation…</p>}
+              {!historyLoading && !messages.length && !notice && <p className="wa-watermark">No messages yet</p>}
 
               {messages.map((m, i) => {
                 const prevMsg = messages[i - 1];
@@ -404,7 +430,7 @@ const Chat = () => {
                         <div className="wa-msg-bubble">
                           <p className="wa-msg-text">{m.text}</p>
                           <span className="wa-msg-time">
-                            {fmtTime(m.time)} {m.from === 'me' && <CheckCheck size={14} className="wa-ticks" />}
+                            {fmtTime(m.time)}
                           </span>
                         </div>
                       )}
@@ -415,20 +441,20 @@ const Chat = () => {
               <div ref={bottomRef} />
             </div>
 
-            {/* WhatsApp disabled notice */}
+            {notice && <p className="wa-service-warn" role="alert">{notice}</p>}
             {!waEnabled && (
               <div className="wa-service-warn">
-                <AlertTriangle size={15} /> WhatsApp service is disabled. Go to Settings → WhatsApp to enable it.
+                <AlertTriangle size={15} /> WhatsApp is unavailable. {isAdmin ? 'Check WhatsApp settings.' : 'Contact your manager.'}
               </div>
             )}
 
             {/* AI Suggestion Banner */}
             {aiSuggestion && (
               <div className="wa-ai-suggestion">
-                <span className="wa-ai-badge"><Sparkles size={12} /> AI suggestion</span>
+                <span className="wa-ai-badge"><Sparkles size={12} /> {fallback ? 'Saved template' : 'AI suggestion'}</span>
                 <p className="wa-ai-text">{aiSuggestion}</p>
                 <div className="wa-ai-actions">
-                  <button className="wa-ai-use-btn" onClick={() => { setInput(aiSuggestion); setAiSuggestion(''); }}>Use</button>
+                  <button className="wa-ai-use-btn" onClick={() => { editDraft(aiSuggestion); setAiSuggestion(''); }}>Use</button>
                   <button className="wa-ai-dismiss-btn" onClick={() => setAiSuggestion('')}>Dismiss</button>
                 </div>
               </div>
@@ -443,7 +469,7 @@ const Chat = () => {
                   placeholder="Type a message…"
                   rows={1}
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  onChange={(e) => editDraft(e.target.value)}
                   onKeyDown={handleKeyDown}
                   disabled={sending}
                 />
@@ -459,7 +485,7 @@ const Chat = () => {
               <button
                 className={`wa-send-btn ${(!input.trim() || sending) ? 'dim' : ''}`}
                 onClick={sendMessage}
-                disabled={!input.trim() || sending}
+                disabled={!input.trim() || sending || historyLoading || !waEnabled}
                 aria-label="Send message"
               >
                 {sending ? <span className="wa-spin" /> : <SendHorizontal size={18} />}
@@ -474,7 +500,6 @@ const Chat = () => {
             <p>Select a lead from the left panel to start a conversation via WhatsApp.</p>
             <div className="wa-empty-chips">
               <span><Smartphone size={13} /> WhatsApp API</span>
-              <span><Lock size={13} /> Encrypted</span>
               <span><Zap size={13} /> Real-time</span>
             </div>
           </div>

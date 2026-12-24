@@ -1,134 +1,63 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useMoney } from '../../utils/money';
-import { X, SendHorizontal, Loader2, Users, Sparkles, Zap, CheckCircle2, Search, SearchX, Building2, Wallet, CalendarDays, MessageCircle, StickyNote } from 'lucide-react';
+import { X, Users, Sparkles, Zap, CheckCircle2, Search, SearchX, Building2, Wallet, CalendarDays, MessageCircle, StickyNote } from 'lucide-react';
 import './EmployeeDashboard.css';
-import { asArray } from '../../utils/asArray';
+import { Link } from 'react-router-dom';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5050';
 
-/* ── WhatsApp Chat Panel ─────────────────────────────────── */
-const ChatPanel = ({ lead, onClose, authFetch }) => {
-  const [messages, setMessages] = useState([
-    { id: 1, from: 'system', text: `Chat with ${lead.name} opened. Send a message below.`, time: new Date() }
-  ]);
-  const [input, setInput] = useState('');
-  const [sending, setSending] = useState(false);
-  const bottomRef = useRef();
-
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
-
-  const sendMessage = async () => {
-    const text = input.trim();
-    if (!text) return;
-    setSending(true);
-    // Optimistic add
-    setMessages(p => [...p, { id: Date.now(), from: 'me', text, time: new Date() }]);
-    setInput('');
-    try {
-      await authFetch(`${API}/api/campaigns/send-whatsapp`, {
-        method: 'POST',
-        body: JSON.stringify({ leadId: lead._id, message: text })
-      });
-      setMessages(p => [...p, { id: Date.now() + 1, from: 'system', text: 'Message sent via WhatsApp', time: new Date() }]);
-    } catch {
-      setMessages(p => [...p, { id: Date.now() + 1, from: 'system', text: 'Not sent: failed to send', time: new Date() }]);
-    } finally { setSending(false); }
-  };
-
-  const fmtTime = d => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  return (
-    <div className="chat-overlay">
-      <div className="chat-panel">
-        {/* Header */}
-        <div className="chat-header">
-          <div className="chat-avatar">{lead.name[0]}</div>
-          <div className="chat-meta">
-            <p className="chat-name">{lead.name}</p>
-            <p className="chat-sub">{lead.email} · {lead.source}</p>
-          </div>
-          <button className="chat-close" onClick={onClose} aria-label="Close chat"><X size={18} /></button>
-        </div>
-
-        {/* Messages */}
-        <div className="chat-body">
-          {messages.map(m => (
-            <div key={m.id} className={`chat-bubble ${m.from}`}>
-              <p>{m.text}</p>
-              <span className="chat-time">{fmtTime(m.time)}</span>
-            </div>
-          ))}
-          <div ref={bottomRef} />
-        </div>
-
-        {/* Input */}
-        <div className="chat-input-row">
-          <input
-            className="chat-input"
-            placeholder="Type a message…"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendMessage()}
-            disabled={sending}
-          />
-          <button className="chat-send" onClick={sendMessage} disabled={sending || !input.trim()}>
-            {sending ? <Loader2 size={18} className="emp-spin" /> : <SendHorizontal size={18} />}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* ── Main Employee Dashboard ─────────────────────────────── */
 const EmployeeDashboard = () => {
   const { user, authFetch } = useAuth();
   const money = useMoney();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [chatLead, setChatLead] = useState(null);
+  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState(false);
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
 
-  const STATUSES = ['All', 'New', 'Contacted', 'In Progress', 'Closed', 'Lost'];
+  const STATUSES = [...new Set(['All', 'New', 'Contacted', 'In Progress', 'Closed', 'Lost', ...leads.map(l => l.status)])];
   const STATUS_COLORS = {
     New: '#3B82F6', Contacted: '#8B5CF6', 'In Progress': '#F59E0B', Closed: '#10B981', Lost: '#EF4444'
   };
 
-  useEffect(() => { fetchLeads(); }, []);
-
-  const fetchLeads = async () => {
-    try {
-      setLoading(true);
-      const r = await authFetch(`${API}/api/leads`);
-      const data = r.ok ? asArray(await r.json()) : [];
-      // Filter to leads assigned to this employee (or show all if none assigned)
-      const mine = data.filter(l =>
-        !l.assignedTo || l.assignedTo.toLowerCase().includes(user.name.toLowerCase())
-      );
-      setLeads(mine.length > 0 ? mine : data);
-    } catch (err) { console.error(err); }
-    finally { setLoading(false); }
-  };
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError(false);
+    setError('');
+    setLeads([]);
+    authFetch(`${API}/api/leads?assignedTo=me`).then(async r => {
+      if (!r.ok) throw new Error();
+      const rows = await r.json();
+      if (!Array.isArray(rows)) throw new Error();
+      if (active) setLeads(rows.filter(l => l.assigned_to === user.id).map(l =>
+        ({ ...l, _id: l._id || l.id, status: l.status || 'New' })));
+    }).catch(() => { if (active) setLoadError(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [authFetch, user.id, attempt]);
 
   const updateStatus = async (id, status) => {
     setUpdatingId(id);
+    setError('');
     try {
-      await authFetch(`${API}/api/leads/${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status })
+      const r = await authFetch(`${API}/api/leads/${id}`, {
+        method: 'PATCH', body: JSON.stringify({ status })
       });
-      setLeads(p => p.map(l => l._id === id ? { ...l, status } : l));
-    } catch (err) { console.error(err); }
+      if (!r.ok) throw new Error(r.data?.message || 'Status change failed. Try again.');
+      setLeads(prev => prev.map(l => l._id === id ? { ...l, status } : l));
+    } catch (e) { setError(e.message || 'Could not save the new status.'); }
     finally { setUpdatingId(null); }
   };
 
   // Derived
   const filtered = leads.filter(l => {
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
-    const matchSearch = !search || l.name.toLowerCase().includes(search.toLowerCase()) || l.email.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = [l.name, l.email, l.phone].some(v => String(v || '').toLowerCase().includes(search.trim().toLowerCase()));
     return matchStatus && matchSearch;
   });
 
@@ -147,12 +76,12 @@ const EmployeeDashboard = () => {
       <div className="emp-header">
         <div>
           <h1 className="emp-title">Hi, {user?.name?.split(' ')[0]}</h1>
-          <p className="emp-sub">Here are your assigned leads and tasks for today.</p>
+          <p className="emp-sub">Your assigned leads across all campaigns.</p>
         </div>
-        <div className="emp-badge">
+        <Link className="emp-badge" to="/app/today">
           <span className="emp-role-dot" />
-          Employee
-        </div>
+          My day
+        </Link>
       </div>
 
       {/* Stats Row */}
@@ -161,7 +90,7 @@ const EmployeeDashboard = () => {
           <div className="emp-stat-card" key={s.label} style={{ '--accent': s.color }}>
             <div className="emp-stat-icon"><s.icon size={20} /></div>
             <div className="emp-stat-body">
-              <p className="emp-stat-value">{loading ? '—' : s.value}</p>
+              <p className="emp-stat-value">{loading || loadError ? '—' : s.value}</p>
               <p className="emp-stat-label">{s.label}</p>
             </div>
           </div>
@@ -174,7 +103,7 @@ const EmployeeDashboard = () => {
           <Search size={16} className="emp-search-icon" />
           <input
             className="emp-search"
-            placeholder="Search leads by name or email…"
+            placeholder="Search name, email or phone…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -194,15 +123,16 @@ const EmployeeDashboard = () => {
         </div>
       </div>
 
-      {/* Lead Cards */}
+      {error && <p className="emp-notice" role="alert">{error}</p>}
+      {loadError && <div className="emp-notice" role="alert">Could not load your assignments. <button onClick={() => retry(n => n+1)}>Try again</button></div>}
       {loading ? (
         <div className="emp-skeleton-grid">
           {[1,2,3,4,5,6].map(i => <div key={i} className="emp-skeleton-card" />)}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : loadError ? null : filtered.length === 0 ? (
         <div className="emp-empty">
           <SearchX size={28} className="emp-empty-icon" />
-          <p>No leads match your search or filter.</p>
+          <p>{leads.length ? 'No matches. Try a different search or stage.' : 'No leads assigned to you yet.'}</p>
         </div>
       ) : (
         <div className="emp-lead-grid">
@@ -214,8 +144,8 @@ const EmployeeDashboard = () => {
                   {initials(lead.name)}
                 </div>
                 <div className="emp-lead-info">
-                  <p className="emp-lead-name">{lead.name}</p>
-                  <p className="emp-lead-email">{lead.email}</p>
+                  <Link className="emp-lead-name" to={`/app/leads?lead=${lead._id}`}>{lead.name || 'Unnamed lead'}</Link>
+                  <p className="emp-lead-email">{lead.email || lead.phone || 'No contact details'}</p>
                 </div>
                 <span className="emp-source-chip">{lead.source}</span>
               </div>
@@ -246,21 +176,17 @@ const EmployeeDashboard = () => {
                   className={`emp-status-select status-${lead.status.toLowerCase().replace(' ', '-')}`}
                   value={lead.status}
                   onChange={e => updateStatus(lead._id, e.target.value)}
-                  disabled={updatingId === lead._id}
+                  aria-label={`Status for ${lead.name}`}
+                  disabled={!!updatingId}
                 >
                   {STATUSES.filter(s => s !== 'All').map(s => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
 
-                {/* WhatsApp Chat Button */}
-                <button
-                  className="emp-chat-btn"
-                  onClick={() => setChatLead(lead)}
-                  title="Chat on WhatsApp"
-                >
+                <Link className="emp-chat-btn" to={`/app/chat?lead=${lead._id}`} aria-label={`Chat with ${lead.name}`}>
                   <MessageCircle size={15} /> Chat
-                </button>
+                </Link>
               </div>
 
               {/* Notes preview */}
@@ -274,14 +200,6 @@ const EmployeeDashboard = () => {
         </div>
       )}
 
-      {/* WhatsApp Chat Panel */}
-      {chatLead && (
-        <ChatPanel
-          lead={chatLead}
-          onClose={() => setChatLead(null)}
-          authFetch={authFetch}
-        />
-      )}
     </div>
   );
 };

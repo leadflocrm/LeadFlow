@@ -154,14 +154,22 @@ const ROUTES = [
     funnel: [{ name: 'New', value: 46 }, { name: 'Contacted', value: 71 }, { name: 'In Progress', value: 52 }, { name: 'Closed', value: 12 }] })],
   [/\/api\/analytics\/sources$/, () => SOURCES.map((name, i) => ({ name, value: [96, 27, 41, 18, 22, 10][i] }))],
   [/\/api\/analytics\/performance$/, () => TEAM.slice(1).map((u, i) => ({ name: u.name, leads: [61, 48, 22][i] }))],
-  [/\/api\/marketing\/roi/, () => {
+  [/\/api\/marketing\/roi/, (_, query) => {
+    const from = query.get('from') || day(29);
+    const to = query.get('to') || day(0);
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+    const daily = Array.from({ length: days }, (_, i) => ({
+      ...DAILY[i % DAILY.length], date: new Date(Date.parse(from) + i * 86400000).toISOString().slice(0,10)
+    }));
+    const recent = LEADS.map(l => ({ ...l, created_at: l.createdAt, deal_value: l.dealValue }));
+    const statuses = STATUSES.map(label => ({ label, value: recent.filter(l => l.status === label).length }));
     const t = CAMPAIGNS.reduce((a, c) => ({ ...a, spend: a.spend + c.spend, leads: a.leads + c.leads, contacted: a.contacted + c.contacted, qualified: a.qualified + c.qualified, won: a.won + c.won, revenue: a.revenue + c.revenue }), { spend: 0, leads: 0, contacted: 0, qualified: 0, won: 0, revenue: 0 });
-    return { range: { from: day(29), to: day(0) }, currency: 'INR',
+    return { range: { from, to }, recent, statuses, hot: recent.filter(l => l.priority === 'high' && l.status === 'New').length, currency: 'INR',
       totals: { ...t, cpl: Math.round(t.spend / t.leads), costPerWon: Math.round(t.spend / t.won), roas: Math.round((t.revenue / t.spend) * 100) / 100, avgResponseMinutes: 11 },
       funnel: [{ stage: 'Leads', count: t.leads }, { stage: 'Contacted', count: t.contacted }, { stage: 'Qualified', count: t.qualified }, { stage: 'Won', count: t.won }],
       campaigns: CAMPAIGNS, sources: CAMPAIGNS.map(c => ({ ...c, key: c.label, platformLabel: null })),
       leaderboard: TEAM.slice(0, 3).map((u, i) => ({ key: u.id, userId: u.id, name: u.name, role: u.role === 'admin' ? 'Manager' : 'Employee', leads: [44, 81, 63][i], qualified: [12, 30, 20][i], won: [2, 6, 4][i], revenue: [1800000, 7600000, 3900000][i], conversionRate: [4.5, 7.4, 6.3][i], onTimeRate: [88, 94, 71][i], avgResponseMinutes: [9, 6, 17][i] })),
-      daily: DAILY, truncated: false };
+      daily, truncated: false };
   }],
   [/\/api\/sequences\/[^/]+\/enrollments$/, () => LEADS.slice(0, 6).map((l, i) => ({ id: `en${i}`, status: ['active', 'active', 'completed', 'stopped', 'active', 'stopped'][i], stop_reason: [null, null, null, 'replied', null, 'won'][i], current_step: i % 4, next_run_at: ahead(i * 90), last_error: i === 4 ? 'Lead has no email address.' : null, leads: { id: l.id, name: l.name, phone: l.phone, email: l.email } }))],
   [/\/api\/sequences$/, () => SEQUENCES],
@@ -211,7 +219,7 @@ const ROUTES = [
   [/\/api\/stages\//, () => STATUSES.map((n, i) => ({ id: `st${i}`, name: n, stage_order: i }))],
   [/\/api\/messages/, () => [
     { id: 'm1', direction: 'inbound', content: 'Hi, I saw your ad for 3BHK in Baner. Is it still available?', created_at: ago(30) },
-    { id: 'm2', direction: 'outbound', content: 'Hi Vikram! Yes — we have 3 units left on floors 7–11. Would you like the floor plans?', created_at: ago(28) },
+    { id: 'm2', direction: 'outbound', content: 'Hi! Yes — we have 3 units left on floors 7–11. Would you like the floor plans?', created_at: ago(28) },
     { id: 'm3', direction: 'inbound', content: 'Yes please, and the price for the 9th floor.', created_at: ago(25) }]],
   [/\/api\/workflows$/, () => []],
   [/\/api\/audit-logs/, () => ({ items: [
@@ -242,6 +250,8 @@ export async function previewFetch(url, opts = {}) {
     if (/\/campaigns\/[^/]+$/.test(path) && method === 'PATCH') data = { ...CAMPAIGN_LIST[0], ...body, content: { ...CAMPAIGN_LIST[0].content, ...(body?.content || {}) } };
     if (/\/meta\/ads\/image$/.test(path)) data = { hash: 'a'.repeat(32) };
     if (/\/meta\/ads\/forms$/.test(path)) data = { id: '13', name: body?.name || 'New form' };
+    if (path === '/api/campaigns/send-whatsapp') data = { success: true, waMessageId: 'preview-' + Date.now() };
+    if (path === '/api/ai/generate-message') data = { variants: [{ body: 'Hi {{name}}, would you like to schedule a visit this week?' }], fallback: true };
   }
   return {
     ok: true, status: 200, data,

@@ -5,10 +5,12 @@ import { sendToLead, normalizePhone, buildTemplateComponents, templatePreview } 
 // Background sends for campaigns. A send is a row in campaign_sends; the work runs in
 // this process and writes progress back every couple of seconds, so the page can show
 // a live bar and a restart only loses the in-flight batch: "Resume" skips every lead
-// that already has a sent conversation for this send, so nobody gets the message twice.
+// that already has a sent conversation for this send. Provider acceptance before logging remains ambiguous.
 
 const PAGE = 1000; // PostgREST returns at most 1000 rows per request
 const running = new Map(); // sendId -> { cancelled }
+
+export const sendActive = id => running.has(id);
 
 const envInt = (name, fallback) => {
   const v = Number(process.env[name]);
@@ -83,12 +85,19 @@ export async function runPool(leads, deliver, { concurrency = 3, perMinute = 0, 
 
   const worker = async () => {
     while (next < leads.length && !c.aborted) {
-      if (await isCancelled()) { c.aborted = 'cancelled'; return; }
+      // Reserve synchronously. Another worker can finish the queue during an await.
       const lead = leads[next++];
+      if (await isCancelled()) { c.aborted = 'cancelled'; return; }
+      if (c.aborted) return;
       if (gap) {
         const wait = nextSlot - Date.now();
         nextSlot = Math.max(nextSlot, Date.now()) + gap;
-        if (wait > 0) await sleep(wait);
+        const until = Date.now() + wait;
+        while (Date.now() < until && !c.aborted) {
+          await sleep(Math.min(250, until - Date.now()));
+          if (await isCancelled()) { c.aborted = 'cancelled'; return; }
+        }
+        if (c.aborted) return;
       }
       try {
         await deliver(lead);
@@ -104,11 +113,17 @@ export async function runPool(leads, deliver, { concurrency = 3, perMinute = 0, 
       if (Date.now() - lastFlush >= flushMs) { lastFlush = Date.now(); await onProgress(c); }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(concurrency, leads.length || 1) }, worker));
+  const workers = Array.from({ length: Math.min(concurrency, leads.length || 1) }, () =>
+    worker().catch(error => { c.aborted = 'failed'; throw error; }));
+  const failure = (await Promise.allSettled(workers)).find(result => result.status === 'rejected');
+  if (failure) throw failure.reason;
   return c;
 }
 
-const patchSend = (id, patch) => supabase.from('campaign_sends').update(patch).eq('id', id);
+async function patchSend(id, patch) {
+  const { error } = await supabase.from('campaign_sends').update(patch).eq('id', id).eq('status', 'running');
+  if (error) throw error;
+}
 
 // Start (or resume) an email / WhatsApp API send in the background.
 export async function startSend(sendId) {
@@ -117,7 +132,13 @@ export async function startSend(sendId) {
   running.set(sendId, flag);
   (async () => {
     try {
-      const { data: send } = await supabase.from('campaign_sends').select('*').eq('id', sendId).single();
+      const { data: send, error } = await supabase.from('campaign_sends')
+        .update({ status: 'running', finished_at: null }).eq('id', sendId).eq('status', 'queued')
+        .select('*').maybeSingle();
+      if (error) {
+        console.error('[campaign send] claim failed', sendId, error.message);
+        return;
+      }
       if (!send) return;
       const channel = send.channel === 'email' ? 'email' : 'whatsapp';
       const opts = send.options || {};
@@ -148,13 +169,19 @@ export async function startSend(sendId) {
         };
 
       let lastCheck = 0;
+      let checking;
       const isCancelled = async () => {
         if (flag.cancelled) return true;
+        if (checking) return checking;
         if (Date.now() - lastCheck < 3000) return false;
-        lastCheck = Date.now();
-        const { data } = await supabase.from('campaign_sends').select('status').eq('id', sendId).single();
-        flag.cancelled = data?.status === 'cancelled';
-        return flag.cancelled;
+        checking = (async () => {
+          const { data, error } = await supabase.from('campaign_sends').select('status').eq('id', sendId).single();
+          if (error) throw error;
+          flag.cancelled ||= data?.status !== 'running';
+          lastCheck = Date.now();
+          return flag.cancelled;
+        })();
+        try { return await checking; } finally { checking = null; }
       };
       const totals = (c) => ({ sent: base.sent + c.sent, failed: c.failed, skipped: base.skipped + c.skipped, last_error: c.lastError });
       const defaults = channel === 'email' ? EMAIL_DEFAULTS() : WA_DEFAULTS();
@@ -164,9 +191,15 @@ export async function startSend(sendId) {
         isCancelled,
         onProgress: (x) => patchSend(sendId, totals(x)),
       });
+      if (flag.cancelled || c.aborted === 'cancelled') {
+        const { error } = await supabase.from('campaign_sends').update(totals(c))
+          .eq('id', sendId).eq('status', 'cancelled');
+        if (error) throw error;
+        return;
+      }
       await patchSend(sendId, {
         ...totals(c),
-        status: c.aborted === 'cancelled' ? 'cancelled' : c.aborted ? 'failed' : 'done',
+        status: c.aborted ? 'failed' : 'done',
         last_error: c.aborted === 'failed' ? `Stopped after ${MAX_CONSECUTIVE_FAILURES} failures in a row: ${c.lastError}`
           : c.aborted === 'fatal' ? `Stopped: ${c.lastError} Fix this, then press Resume. Leads not tried yet will get it.` : c.lastError,
         finished_at: new Date().toISOString(),
@@ -178,7 +211,7 @@ export async function startSend(sendId) {
     } finally {
       running.delete(sendId);
     }
-  })();
+  })().catch(e => console.error('[campaign send] could not persist failure', sendId, e.message));
 }
 
 export const cancelSend = (sendId) => {
@@ -189,7 +222,8 @@ export const cancelSend = (sendId) => {
 // After a restart nothing is running any more: let the user resume those sends.
 export async function markInterruptedSends() {
   try {
-    await supabase.from('campaign_sends').update({ status: 'interrupted' }).in('status', ['queued', 'running']);
+    const { error } = await supabase.from('campaign_sends').update({ status: 'interrupted' }).in('status', ['queued', 'running']);
+    if (error) throw error;
   } catch (e) { console.error('[campaign send] could not mark interrupted sends:', e.message); }
 }
 

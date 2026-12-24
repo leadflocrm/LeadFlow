@@ -3,7 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute = ({ children, adminOnly = false }) => {
-  const { user, loading, mfaRequired } = useAuth();
+  const { user, loading, profileError, mfaRequired } = useAuth();
 
   if (loading) {
     return (
@@ -16,10 +16,11 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
     );
   }
 
-  if (!user) return <Navigate to="/login" replace />;
+
   // Password accepted but the authenticator code hasn't been entered yet.
   if (mfaRequired) return <Navigate to="/login" replace state={{ mfa: true }} />;
 
+  if (!user) return <Navigate to="/login" replace state={{ authError: profileError }} />;
   if (adminOnly && user.role !== 'admin') {
     return <Navigate to="/app" replace />;
   }

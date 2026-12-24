@@ -1,3 +1,4 @@
+import { parseRange, readRows } from '../services/reporting.js';
 import { Router } from 'express';
 import supabase from '../config/supabaseClient.js';
 import { dec, enc } from '../services/secrets.js';
@@ -13,26 +14,6 @@ const DAY = 86400000;
 const r2 = (n) => (n == null || !Number.isFinite(n) ? null : Math.round(n * 100) / 100);
 const ymd = (d) => new Date(d).toISOString().slice(0, 10);
 
-const parseRange = (q) => {
-  const to = q.to ? new Date(`${q.to}T23:59:59.999Z`) : new Date();
-  const from = q.from ? new Date(`${q.from}T00:00:00.000Z`) : new Date(to.getTime() - 29 * DAY);
-  if (Number.isNaN(from) || Number.isNaN(to) || from > to) throw Object.assign(new Error('Invalid date range.'), { status: 400 });
-  if (to - from > 400 * DAY) throw Object.assign(new Error('Pick a range of 400 days or less.'), { status: 400 });
-  return { from, to };
-};
-
-// Page through large result sets (PostgREST caps each response).
-const fetchAll = async (build, max = 50000) => {
-  const out = [];
-  for (let off = 0; off < max; off += 1000) {
-    const { data, error } = await build().range(off, off + 999);
-    if (error) throw error;
-    out.push(...(data || []));
-    if (!data || data.length < 1000) break;
-  }
-  return out;
-};
-
 const PLATFORM_LABEL = { meta: 'Meta', google: 'Google', other: 'Other' };
 
 export default function marketingRoutes() {
@@ -45,16 +26,22 @@ export default function marketingRoutes() {
       const { from, to } = parseRange(req.query);
       const acc = req.user.accountId;
 
-      const [{ data: s }, leads, spendRows, { data: users }] = await Promise.all([
-        supabase.from('settings').select('qualified_statuses, won_statuses, lost_statuses, meta_ad_currency, currency').eq('account_id', acc).single(),
-        fetchAll(() => supabase.from('leads')
-          .select('id, source, status, ad_platform, ad_campaign_id, ad_campaign_name, assigned_to, created_at, first_response_at, sla_due_at, deal_value, won_at')
-          .eq('account_id', acc).gte('created_at', from.toISOString()).lte('created_at', to.toISOString())),
-        fetchAll(() => supabase.from('ad_spend_daily').select('platform, campaign_key, campaign_name, date, spend, clicks, impressions, source')
+      const dashboard = req.query.dashboard === '1';
+      const [settings, leadPage, spendPage, team] = await Promise.all([
+        supabase.from('settings').select('qualified_statuses, won_statuses, lost_statuses, meta_ad_currency, currency').eq('account_id', acc).maybeSingle(),
+        readRows(options => supabase.from('leads')
+          .select('id, source, status, ad_platform, ad_campaign_id, ad_campaign_name, assigned_to, created_at, first_response_at, sla_due_at, deal_value, won_at' + (dashboard ? ', name, priority' : ''), options)
+          .eq('account_id', acc).gte('created_at', from.toISOString()).lt('created_at', new Date(+to + 1).toISOString())),
+        readRows(options => supabase.from('ad_spend_daily').select('platform, campaign_key, campaign_name, date, spend, clicks, impressions, source', options)
           .eq('account_id', acc).gte('date', ymd(from)).lte('date', ymd(to))),
-        supabase.from('users').select('id, name, role').eq('account_id', acc),
+        readRows(options => supabase.from('users').select('id, name, role', options).eq('account_id', acc)),
       ]);
 
+      if (settings.error) throw settings.error;
+      const { data: s } = settings;
+      const { rows: leads } = leadPage;
+      const { rows: spendRows } = spendPage;
+      const { rows: users } = team;
       const won = new Set(s?.won_statuses || ['Closed', 'Won']);
       const qualified = new Set([...(s?.qualified_statuses || ['In Progress']), ...won]);
       const lost = new Set(s?.lost_statuses || ['Lost']);
@@ -82,7 +69,14 @@ export default function marketingRoutes() {
         if (lost.has(l.status)) m.lost++;
       };
 
+      const statuses = new Map();
+      let hot = 0;
       for (const l of leads) {
+        if (dashboard) {
+          const status = l.status || 'New';
+          statuses.set(status, (statuses.get(status) || 0) + 1);
+          if (status === 'New' && l.priority === 'high') hot++;
+        }
         const key = campaignKeyOf(l);
         if (!camps.has(key)) {
           const label = l.ad_campaign_name || (l.ad_campaign_id ? `Campaign ${l.ad_campaign_id}` : l.source || 'Unknown');
@@ -161,6 +155,13 @@ export default function marketingRoutes() {
       }
 
       res.json({
+        ...(dashboard && {
+          hot,
+          statuses: Array.from(statuses, ([label, value]) => ({ label, value })).sort((a,b) => b.value - a.value),
+          recent: leads.sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 10)
+            .map(({ id, name, source, status, priority, deal_value, created_at }) =>
+              ({ id, name, source, status, priority, deal_value, created_at })),
+        }),
         range: { from: ymd(from), to: ymd(to) },
         currency: s?.meta_ad_currency || s?.currency || 'INR',
         totals,
@@ -174,7 +175,7 @@ export default function marketingRoutes() {
         sources: [...sources.values()].map(finish).sort((a, b) => b.leads - a.leads),
         leaderboard,
         daily,
-        truncated: leads.length >= 50000,
+        truncated: leadPage.truncated || spendPage.truncated || team.truncated,
       });
     } catch (e) { res.status(e.status || 500).json({ message: safe(e) }); }
   });
