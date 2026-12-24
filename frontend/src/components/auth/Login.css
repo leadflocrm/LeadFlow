@@ -232,3 +232,14 @@ select.login-input { padding-right: 36px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .blob-1, .blob-2, .login-card, .login-modal { animation: none; }
 }
+
+.login-page .login-card { max-width: 462px; }
+.login-page .login-input { box-sizing: border-box; min-width: 0; }
+.login-page .login-options, .login-page .login-socials { flex-wrap: wrap; gap: 12px; }
+.login-page .login-error { overflow-wrap: anywhere; }
+.login-page .login-logo-mark { background: var(--app-accent-strong); color: white; }
+@media (max-width: 480px) {
+  .login-page { padding: 18px 12px; }
+  .login-page .login-card { padding: 24px 18px; }
+  .login-page .login-input { font-size: 16px; }
+}

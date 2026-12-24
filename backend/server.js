@@ -1526,10 +1526,10 @@ app.get('/api/messages', auth, leadAccess, async (req, res) => {
       .select('*')
       .eq('account_id', req.user.accountId)
       .eq('lead_id', lead_id)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false }).order('id', { ascending: false })
       .limit(100);
     if (error) throw error;
-    res.json(data || []);
+    res.json((data || []).reverse());
   } catch (e) { res.status(500).json({ message: safeError(e) }); }
 });
 

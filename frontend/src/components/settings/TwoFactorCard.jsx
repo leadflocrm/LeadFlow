@@ -15,7 +15,7 @@ const TwoFactorCard = () => {
 
   useEffect(() => {
     let alive = true;
-    mfaState().then(s => { if (alive) setEnabled(s.enabled); }).catch(() => { if (alive) setEnabled(false); });
+    mfaState().then(s => { if (alive) setEnabled(s.enabled); }).catch(() => { if (alive) setEnabled('unknown'); });
     return () => { alive = false; };
   }, []);
 
@@ -40,7 +40,7 @@ const TwoFactorCard = () => {
         Strongly recommended for the manager.
       </p>
 
-      {enabled === null ? <span className="skel skel-line" style={{ width: 200 }} /> : enabled && !setup ? (
+      {enabled === 'unknown' ? <p role="alert">Two-factor status unavailable. Reload to retry.</p> : enabled === null ? <span className="skel skel-line" style={{ width: 200 }} /> : enabled && !setup ? (
         <div className="eg-keyrow">
           <span style={{ flex: 1 }}><ShieldCheck size={16} color="var(--app-green)" /> <strong>On</strong> for your account</span>
           <button className="eg-btn" onClick={turnOff} disabled={busy}>Turn off</button>

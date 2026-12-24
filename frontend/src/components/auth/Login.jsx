@@ -7,6 +7,10 @@ import { Eye, EyeOff, AlertCircle, MailCheck, X } from 'lucide-react';
 import { GoogleIcon, FacebookIcon } from '../ui/BrandIcons';
 import './Login.css';
 
+const readEmail = () => {
+  try { return localStorage.getItem('leadflow.loginEmail') || ''; } catch { return ''; }
+};
+
 const Login = () => {
   const { login, logout, mfaRequired, refreshMfa } = useAuth();
   const location = useLocation();
@@ -14,11 +18,11 @@ const Login = () => {
   const [mfaStep, setMfaStep] = useState(() => !!(mfaRequired || location.state?.mfa));
   const [code, setCode] = useState('');
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
+  const [form, setForm] = useState(() => ({ email: readEmail(), password: '' }));
+  const [error, setError] = useState(location.state?.authError || '');
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => !!readEmail());
 
   // Forgot password state
   const [showForgot, setShowForgot] = useState(false);
@@ -48,7 +52,11 @@ const Login = () => {
     setError('');
     setLoading(true);
     try {
-      await login(form.email, form.password, rememberMe);
+      await login(form.email.trim(), form.password);
+      try {
+        if (rememberMe) localStorage.setItem('leadflow.loginEmail', form.email.trim());
+        else localStorage.removeItem('leadflow.loginEmail');
+      } catch { /* Email hints are optional on shared or restricted devices. */ }
       if (await refreshMfa()) { setMfaStep(true); return; }
       navigate('/app');
     } catch (err) {
@@ -78,7 +86,7 @@ const Login = () => {
   const handleSocialLogin = async (provider) => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: provider,
+        provider, options: { redirectTo: window.location.origin + '/auth/success' },
       });
       if (error) throw error;
     } catch (err) {
@@ -128,11 +136,12 @@ const Login = () => {
           <p>Sign in to your LeadFlow account</p>
         </div>
 
+        {location.state?.message && <p className="login-success" role="status">{location.state.message}</p>}
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="login-field">
             <label htmlFor="login-email">Email address</label>
             <input
-              id="login-email"
+              id="login-email" autoComplete="username"
               type="email"
               className="login-input"
               placeholder="you@company.com"
@@ -147,7 +156,7 @@ const Login = () => {
             <label htmlFor="login-password">Password</label>
             <div className="login-pass-wrap">
               <input
-                id="login-password"
+                id="login-password" autoComplete="current-password"
                 type={showPass ? 'text' : 'password'}
                 className="login-input"
                 placeholder="••••••••"
@@ -169,7 +178,7 @@ const Login = () => {
                 checked={rememberMe} 
                 onChange={(e) => setRememberMe(e.target.checked)} 
               />
-              <span>Remember me</span>
+              <span>Remember email</span>
             </label>
             <button type="button" className="forgot-pass" onClick={() => { setShowForgot(true); setForgotStatus(''); setForgotMsg(''); }}>Forgot password?</button>
           </div>

@@ -583,3 +583,17 @@
 .wa-empty-chips span { display: inline-flex; align-items: center; gap: 6px; color: var(--app-green); background: var(--app-green-bg); border-color: color-mix(in srgb, var(--app-green) 25%, transparent); }
 .wa-textarea { padding-left: 4px; }
 @media (prefers-reduced-motion: reduce) { .wa-empty-icon { animation: none; } }
+
+.wa-page { height: 100%; min-height: 0; box-sizing: border-box; }
+.wa-return { display: none; }
+.wa-lead-item:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -3px; }
+.wa-chat-header-info, .wa-chat-area, .wa-input-wrap, .wa-textarea { min-width: 0; }
+.wa-msg-text, .wa-service-warn { overflow-wrap: anywhere; }
+.wa-send-btn:disabled { cursor: not-allowed; opacity: .5; }
+@media (max-width: 768px) {
+  .wa-page .wa-return { display: grid; place-items: center; min-width: 40px; height: 40px; color: var(--app-heading); background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 12px; }
+  .wa-chat-header { padding: 10px; gap: 10px; }
+  .wa-chat-sub, .wa-chat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wa-page .wa-sidebar { min-width: 0; box-sizing: border-box; }
+  .wa-sidebar-filters > * { min-width: 0; }
+}

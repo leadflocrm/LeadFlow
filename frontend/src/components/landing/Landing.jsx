@@ -1,133 +1,60 @@
-import React from 'react';
-import { Rocket, KanbanSquare, Infinity as InfinityIcon } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, ArrowUpRight, Layers, CalendarCheck, MessageCircle, ChartNoAxesColumn } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { BRAND } from '../../config/brand';
 import './Landing.css';
 
-// Services LeadFlow connects to. Listed as integrations, not as customers.
-const INTEGRATIONS = ['Meta Lead Ads', 'WhatsApp', 'Google Gemini', 'IndiaMART', 'Exotel', 'Email (SMTP)'];
-const salesMailto = `mailto:${BRAND.supportEmail}?subject=${encodeURIComponent(`${BRAND.name} license enquiry`)}`;
+const sample = [
+  ['Meera Nair', 'Meta Ads', 'Share floor plans', '10:30 AM', 'New'],
+  ['Kabir Shah', 'Website', 'Confirm site visit', '11:15 AM', 'Contacted'],
+  ['Divya Rao', 'WhatsApp', 'Call about pricing', '2:00 PM', 'Contacted'],
+  ['Arjun Das', 'IndiaMART', 'Send a quotation', '4:30 PM', 'New']
+];
+const features = [
+  [CalendarCheck, 'Plan the next call', 'Assign each enquiry to a teammate. Keep follow-ups and overdue tasks in My Day.'],
+  [MessageCircle, 'Continue the conversation', 'Read the WhatsApp history, draft a reply and review it before sending.'],
+  [ChartNoAxesColumn, 'See what converts', 'Compare leads, wins and revenue by campaign, source or teammate.']
+];
 
-const Landing = () => {
-  const { user } = useAuth();
-
-  if (user) {
-    return <Navigate to="/app" replace />;
-  }
-
-  return (
-    <div className="landing-container">
-      {/* Navbar */}
-      <nav className="landing-nav">
-        <div className="nav-logo">
-          <img src="/logo.png" alt="LeadFlow Logo" className="logo-image" />
-        </div>
-        <div className="nav-links">
-          <Link to="/login" className="nav-link">Log In</Link>
-          <Link to="/signup" className="btn-get-started">Get Started</Link>
-        </div>
-      </nav>
-
-      {/* Hero Section */}
-      <header className="hero-section">
-        <div className="ambient-orb orb-1"></div>
-        <div className="ambient-orb orb-2"></div>
-        <div className="hero-content">
-          <div className="badge">AI-Powered CRM</div>
-          <h1>Scale Your Sales with <span>Precision</span></h1>
-          <p>
-            The all-in-one CRM built for growth. Automate your pipelines, 
-            integrate Meta Leads, and close deals faster than ever.
-          </p>
-          <div className="hero-actions">
-            <a href={salesMailto} className="btn-primary-hero">Contact Sales</a>
-            <Link to="/signup" className="btn-secondary-hero">I have a license key</Link>
-          </div>
-        </div>
-        <div className="hero-visual">
-          <div className="glass-card-hero">
-            <div className="card-header">
-              <span className="dot"></span>
-              <span className="dot"></span>
-              <span className="dot"></span>
-            </div>
-            <div className="card-body">
-              <div className="stat-line" style={{ width: '80%' }}></div>
-              <div className="stat-line" style={{ width: '60%' }}></div>
-              <div className="stat-line" style={{ width: '90%' }}></div>
-              <div className="chart-placeholder"></div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Features Section */}
-      <section className="features-section" id="features">
-        <div className="section-header">
-          <h2>Everything you need to <span>win</span></h2>
-          <p>Powerful features designed to simplify your workflow.</p>
-        </div>
-        <div className="features-grid">
-          <div className="feature-card">
-            <div className="feature-icon"><Rocket size={22} /></div>
-            <h3>Fast Onboarding</h3>
-            <p>Get up and running in minutes with our automated setup.</p>
-          </div>
-          <div className="feature-card">
-            <div className="feature-icon"><KanbanSquare size={22} /></div>
-            <h3>Sales Pipelines</h3>
-            <p>Manage leads efficiently with visual drag-and-drop stages.</p>
-          </div>
-          <div className="feature-card">
-            <div className="feature-icon"><InfinityIcon size={22} /></div>
-            <h3>Meta Integration</h3>
-            <p>Connect your Facebook ads and sync leads instantly.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Integrations */}
-      <section className="social-proof">
-        <p>Works with the tools your team already uses</p>
-        <div className="logos-scroll">
-          {[...INTEGRATIONS, ...INTEGRATIONS].map((name, i) => (
-            <div className="mock-logo" key={i} aria-hidden={i >= INTEGRATIONS.length}>{name}</div>
-          ))}
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="landing-footer">
-        <div className="footer-content">
-          <div className="footer-brand">
-            <div className="nav-logo">
-              <img src="/logo.png" alt="LeadFlow Logo" className="logo-image" />
-            </div>
-            <p>Building the future of sales automation.</p>
-          </div>
-          <div className="footer-links">
-            <div className="link-group">
-              <h4>Product</h4>
-              <a href="#features">Features</a>
-              <a href={salesMailto}>Pricing</a>
-              <Link to="/login">Log In</Link>
-            </div>
-            <div className="link-group">
-              <h4>Company</h4>
-              <a href={`mailto:${BRAND.supportEmail}`}>Contact</a>
-              <Link to="/terms">Terms of Service</Link>
-              <Link to="/privacy-policy">Privacy Policy</Link>
-              <Link to="/data-deletion">Data Deletion</Link>
-            </div>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          &copy; {new Date().getFullYear()} {BRAND.legalEntity}. All rights reserved.
-        </div>
-      </footer>
+function Preview() {
+  const [stage, change] = useState('All');
+  const rows = sample.filter(row => stage === 'All' || row[4] === stage);
+  return <section className="lf-preview" aria-label="Sample lead workspace">
+    <div className="lf-top"><strong>Today’s follow-ups</strong><span>Sample data</span></div>
+    <div className="lf-filters" role="group" aria-label="Filter example leads">
+      {['All', 'New', 'Contacted'].map(s => <button key={s} aria-pressed={s === stage} onClick={() => change(s)}>{s}</button>)}
     </div>
-  );
-};
+    <div aria-live="polite">{rows.map(([name, channel, action, time, status]) =>
+      <div className="lf-person" key={name}>
+        <span className="lf-avatar">{name.split(' ').map(n => n[0]).join('')}</span>
+        <div><b>{name}</b><small>{channel} · {status}</small></div>
+        <div className="lf-task">{action}<small>{time}</small></div>
+      </div>)}</div>
+  </section>;
+}
 
-export default Landing;
+export default function Landing() {
+  const { user, loading } = useAuth();
+  if (user && !loading) return <Navigate to="/app" replace />;
+  const contact = 'mailto:' + BRAND.supportEmail + '?subject=LeadFlow%20demo%20request';
+  return <main className="lf-home">
+    <nav aria-label="Main"><strong><Layers size={24} /> LeadFlow</strong>
+      <a href="/login">Sign in</a><a className="lf-dark" href="/signup">Activate license</a>
+    </nav>
+    <header>
+      <div className="lf-copy">
+        <div className="lf-label">Lead management for sales teams</div>
+        <h1>Every lead has <em>a next step.</em></h1>
+        <p>Bring enquiries from Meta, WhatsApp and your website into one place. See who owns each lead and when to follow up.</p>
+        <div className="lf-cta"><a href={contact}>Request a demo <ArrowUpRight size={18}/></a>
+          <a href="/login">Open workspace <ArrowRight size={16}/></a></div>
+      </div>
+      <Preview />
+    </header>
+    <section id="features" aria-label="Features">{features.map(([Icon, title, detail]) =>
+      <article key={title}><Icon size={23}/><h2>{title}</h2><p>{detail}</p></article>)}</section>
+    <footer><span>© {new Date().getFullYear()} {BRAND.legalEntity}</span><a href={'mailto:' + BRAND.supportEmail}>Contact</a>
+      <Link to="/terms">Terms</Link><Link to="/privacy-policy">Privacy</Link><Link to="/data-deletion">Data deletion</Link></footer>
+  </main>;
+}

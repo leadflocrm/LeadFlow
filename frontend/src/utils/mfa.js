@@ -5,7 +5,7 @@ import { supabase } from '../supabaseClient';
 // { required: true } when the account has 2FA but this session hasn't passed it yet.
 export async function mfaState() {
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (error || !data) return { required: false, enabled: false };
+  if (error || !data?.currentLevel || !data?.nextLevel) throw new Error('Could not verify your sign-in. Please retry.');
   return { required: data.currentLevel === 'aal1' && data.nextLevel === 'aal2', enabled: data.nextLevel === 'aal2' };
 }
 

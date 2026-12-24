@@ -257,6 +257,7 @@ export const sendToLead = async (accountId, lead, opts, userId = null) => {
     waId = opts.template
       ? await sendTemplate(cfg, to, opts.template.name, opts.template.language, opts.template.params || [], opts.template.components || null)
       : await sendText(cfg, to, opts.text);
+    if (!waId) throw Object.assign(new Error('Send unconfirmed. Check WhatsApp before retrying.'), { fatal: true, status: 502 });
   } catch (e) {
     failure = e;
   }

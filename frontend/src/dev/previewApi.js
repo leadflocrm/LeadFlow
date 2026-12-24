@@ -219,7 +219,7 @@ const ROUTES = [
   [/\/api\/stages\//, () => STATUSES.map((n, i) => ({ id: `st${i}`, name: n, stage_order: i }))],
   [/\/api\/messages/, () => [
     { id: 'm1', direction: 'inbound', content: 'Hi, I saw your ad for 3BHK in Baner. Is it still available?', created_at: ago(30) },
-    { id: 'm2', direction: 'outbound', content: 'Hi Vikram! Yes — we have 3 units left on floors 7–11. Would you like the floor plans?', created_at: ago(28) },
+    { id: 'm2', direction: 'outbound', content: 'Hi! Yes — we have 3 units left on floors 7–11. Would you like the floor plans?', created_at: ago(28) },
     { id: 'm3', direction: 'inbound', content: 'Yes please, and the price for the 9th floor.', created_at: ago(25) }]],
   [/\/api\/workflows$/, () => []],
   [/\/api\/audit-logs/, () => ({ items: [
@@ -241,6 +241,8 @@ export async function previewFetch(url, opts = {}) {
     const hit = ROUTES.find(([re]) => re.test(path));
     data = hit ? hit[1](body, new URLSearchParams(query), path) : [];
     if (/\/enroll$/.test(path)) data = { leads: 42, withPhone: 40, withEmail: 31, whatsapp: { perStep: [{ step: 'welcome_offer', total: 0.48 }], total: 0.48, currency: 'USD' }, message: 'Added 42 leads.' };
+    if (path === '/api/campaigns/send-whatsapp') data = { success: true, waMessageId: 'preview-' + Date.now() };
+    if (path === '/api/ai/generate-message') data = { variants: [{ body: 'Hi {{name}}, would you like to schedule a visit this week?' }], fallback: true };
     if (/\/estimate$/.test(path)) data = { category: 'marketing', messages: 96, invalidPhones: 2, lines: [], total: 1.15, currency: 'USD' };
   } else {
     data = { message: 'Saved (preview mode — nothing was sent).', ok: true };

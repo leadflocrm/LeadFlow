@@ -459,3 +459,24 @@
 .emp-note-icon { vertical-align: -2px; color: var(--app-muted); margin-right: 4px; }
 .emp-spin { animation: emp-rot .8s linear infinite; }
 @keyframes emp-rot { to { transform: rotate(360deg); } }
+
+.emp-page { flex: 1; min-height: 0; height: 100%; overflow: auto; box-sizing: border-box; padding: clamp(14px, 3vw, 36px); color: var(--app-text); }
+.emp-page > * { flex-shrink: 0; }
+.emp-page .emp-notice { border-left: 3px solid var(--app-red); padding: 14px; background: var(--app-surface); }
+.emp-notice button { color: var(--app-accent); background: none; border: 0; cursor: pointer; }
+.emp-lead-card, .emp-stat-card, .emp-lead-info, .emp-search, .emp-status-select { min-width: 0; }
+.emp-page .emp-lead-name { display: block; color: var(--app-heading); text-decoration: none; }
+.emp-page .emp-lead-name:hover { text-decoration: underline; }
+.emp-page .emp-chat-btn, .emp-page .emp-badge { text-decoration: none; white-space: nowrap; }
+.emp-page .emp-source-chip { max-width: 35%; overflow: hidden; text-overflow: ellipsis; }
+.emp-page .emp-lead-footer { flex-wrap: wrap; gap: 8px; }
+.emp-page .emp-header { gap: 12px; }
+.emp-page .emp-title, .emp-detail-row span { overflow-wrap: anywhere; }
+@media(max-width: 640px) {
+  .emp-page { gap: 16px; }
+  .emp-page .emp-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .emp-page .emp-stat-card { padding: 12px; gap: 9px; }
+  .emp-page .emp-stat-icon { width: 32px; height: 32px; flex-shrink: 0; }
+  .emp-page .emp-stat-label { font-size: 12px; white-space: normal; }
+  .emp-page .emp-lead-grid { grid-template-columns: minmax(0,1fr); }
+}

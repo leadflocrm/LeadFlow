@@ -20,6 +20,17 @@ const PreviewAuthProvider = ({ children, preview }) => {
 export const AuthProvider = ({ children }) => {
   const preview = previewModule();
   if (preview) return <PreviewAuthProvider preview={preview}>{children}</PreviewAuthProvider>;
+  if (!supabase) {
+    const publicPaths = ['/', '/terms', '/privacy', '/privacy-policy', '/data-deletion'];
+    if (publicPaths.includes(window.location.pathname)) {
+      return <AuthContext.Provider value={{ user: null, loading: false }}>{children}</AuthContext.Provider>;
+    }
+    return <main className="sp-page"><div className="sp-card">
+      <h1 className="sp-title">Workspace unavailable</h1>
+      <p className="sp-text">Sign-in is not configured for this deployment. Contact your workspace administrator.</p>
+      <a href="/">Back to LeadFlow</a>
+    </div></main>;
+  }
   return <RealAuthProvider>{children}</RealAuthProvider>;
 };
 
@@ -31,57 +42,63 @@ const RealAuthProvider = ({ children }) => {
   // True when the account uses 2FA and this session has only passed the password step.
   const [mfaRequired, setMfaRequired] = useState(false);
   const refreshMfa = async () => {
-    const st = await mfaState().catch(() => ({ required: false }));
+    const st = await mfaState();
     setMfaRequired(st.required);
     return st.required;
   };
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Securely manage Session through Supabase SDK
+  const [profileError, setProfileError] = useState('');
+  const revision = useRef(0);
+
   useEffect(() => {
-    // Grab initial silent session token
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setToken(session?.access_token || null);
-      if (session?.user) {
-        refreshMfa().finally(() => fetchUserProfile(session.user.id));
-      } else {
-        setLoading(false);
-      }
-    });
-
-    // Listen to dynamically pushed token refreshes & tab auth updates
+    let pending;
+    // The SDK emits INITIAL_SESSION on startup. Defer other SDK calls until
+    // this callback returns, and discard work from older sign-in events.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      clearTimeout(pending);
+      const generation = ++revision.current;
+      const id = session?.user?.id;
       setToken(session?.access_token || null);
-      if (session?.user && (event === 'MFA_CHALLENGE_VERIFIED' || event === 'SIGNED_IN')) refreshMfa();
-      if (session?.user) {
-        // Just signed in: treat the app as loading until the profile arrives, so protected
-        // pages don't see "no user" and bounce back to /login. Token refreshes keep the current user.
-        if (!userRef.current) setLoading(true);
-        fetchUserProfile(session.user.id);
-      } else {
+      setProfileError('');
+      if (!id) {
         setUser(null);
+        setMfaRequired(false);
         setLoading(false);
+        return;
       }
+      if (userRef.current?.id !== id) {
+        setUser(null);
+        setLoading(true);
+      }
+      pending = setTimeout(async () => {
+        try {
+          const assurance = await mfaState();
+          if (generation !== revision.current) return;
+          setMfaRequired(assurance.required);
+          if (assurance.required) {
+            setUser(null);
+            return;
+          }
+          const { data: profile, error } = await supabase.from('users')
+            .select('*, accounts(name, plan)').eq('id', id).single();
+          if (generation !== revision.current) return;
+          if (error || !profile || !profile.is_active) throw new Error();
+          const { accounts, ...rest } = profile;
+          setUser({ ...rest, account_name: accounts?.name || null, plan: accounts?.plan || null });
+        } catch {
+          if (generation === revision.current) {
+            setUser(null);
+            setProfileError('Could not verify your workspace. Sign in again or contact your manager.');
+          }
+        } finally {
+          if (generation === revision.current) setLoading(false);
+        }
+      }, 0);
     });
-
-    return () => subscription.unsubscribe();
+    return () => { revision.current++; clearTimeout(pending); subscription.unsubscribe(); };
   }, []);
-
-  const fetchUserProfile = async (authId) => {
-    try {
-       // Hydrate custom SaaS profile data natively from the public.users postgres bridge
-       // Include the company so the header can show its real name and plan.
-       const { data: profile, error } = await supabase.from('users').select('*, accounts(name, plan)').eq('id', authId).single();
-       if (error) throw error;
-       const { accounts, ...rest } = profile;
-       setUser({ ...rest, account_name: accounts?.name || null, plan: accounts?.plan || null });
-    } catch(err) {
-       console.error("Error fetching user profile:", err);
-    } finally {
-       setLoading(false);
-    }
-  };
 
   const login = async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -164,7 +181,7 @@ const RealAuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, mfaRequired, refreshMfa, login, logout, authFetch, authFetchForm, isAdmin: user?.role === 'admin' }}>
+    <AuthContext.Provider value={{ user, token, loading, profileError, mfaRequired, refreshMfa, login, logout, authFetch, authFetchForm, isAdmin: user?.role === 'admin' }}>
       {children}
     </AuthContext.Provider>
   );

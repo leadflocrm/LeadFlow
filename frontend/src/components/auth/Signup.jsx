@@ -55,7 +55,7 @@ const Signup = () => {
   const handleSocialLogin = async (provider) => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: provider,
+        provider, options: { redirectTo: window.location.origin + '/auth/success' },
       });
       if (error) throw error;
     } catch (err) {

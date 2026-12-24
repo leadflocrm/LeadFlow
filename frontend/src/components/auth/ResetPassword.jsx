@@ -8,21 +8,26 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [status, setStatus] = useState('idle'); // idle | saving | success | error | invalid
+  const [status, setStatus] = useState('checking');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // Supabase embeds the recovery token in the URL hash after the redirect.
-    // The client auto-parses it and establishes a session; if no session after a tick,
-    // the link is invalid or expired.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        // session is ready — user can now set a new password
-        setStatus('idle');
-      }
-    });
-    return () => subscription.unsubscribe();
+    let active = true;
+    const check = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (active) setStatus(!error && data.session ? 'idle' : 'invalid');
+      } catch { if (active) setStatus('invalid'); }
+    };
+    check();
+    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (status !== 'success') return;
+    const timer = setTimeout(() => navigate('/login', { replace: true }), 2200);
+    return () => clearTimeout(timer);
+  }, [status, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,13 +36,13 @@ const ResetPassword = () => {
     if (password !== confirm) { setError('Passwords do not match.'); return; }
 
     setStatus('saving');
-    const { error: err } = await supabase.auth.updateUser({ password });
+    const { error: err } = await supabase.auth.updateUser({ password }).catch(() => ({ error: new Error('Connection interrupted. Please try again.') }));
     if (err) {
       setError(err.message);
       setStatus('error');
     } else {
       setStatus('success');
-      setTimeout(() => navigate('/login'), 2200);
+
     }
   };
 
@@ -55,7 +60,11 @@ const ResetPassword = () => {
           <p>Choose a strong password for your account.</p>
         </div>
 
-        {status === 'success' ? (
+        {status === 'checking' ? <p role="status">Checking your link…</p> :
+          status === 'invalid' ? <div className="login-form">
+            <p role="alert">This reset link is missing or expired. Request another link from the sign-in page.</p>
+            <button className="login-btn" onClick={() => navigate('/login', { replace: true })}>Back to sign in</button>
+          </div> : status === 'success' ? (
           <div className="login-success" role="status">
             <CheckCircle2 size={16} />
             <span><strong>Password updated.</strong> Taking you to sign in…</span>

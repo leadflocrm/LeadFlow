@@ -25,3 +25,14 @@ If duplicate jobs exist, reconcile the delivery logs before resolving them in th
 ## Rollback
 
 Stop new jobs and preserve delivery history. Restore the previous UI, then the previous API. The additive index can remain. If an index rollback is required, drain jobs first and run DROP INDEX IF EXISTS campaign_single_active_channel in the affected database. Recheck readiness and CRM login before re-enabling work.
+
+## Authentication and local verification
+
+Allow the frontend origin followed by /auth/success and /reset-password in Supabase Auth redirect settings for each deployed environment. Check both OAuth providers, password recovery and MFA using designated test users. The dashboard and inbox require the matching backend revision.
+
+To check the complete bootstrap SQL locally, run these commands from backend in a disposable checkout. This creates an in-memory PostgreSQL instance with a simulated Supabase Auth schema. No external database connection is used.
+
+```sh
+npm install --no-save --package-lock=false @electric-sql/pglite@0.6.4
+node scripts/workspace-smoke.mjs
+```

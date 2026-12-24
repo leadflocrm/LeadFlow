@@ -6,7 +6,7 @@ export const BRAND = {
   // Registered legal name of the business that operates LeadFlow (e.g. "Acme Software Pvt Ltd").
   legalEntity: import.meta.env.VITE_LEGAL_ENTITY || 'LeadFlow',
   // Contact for privacy, data deletion and legal requests (also used for Meta App Review).
-  supportEmail: 'leadflocrm@gmail.com',
+  supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || 'leadflocrm@gmail.com',
   jurisdiction: import.meta.env.VITE_LEGAL_JURISDICTION || 'India',
   // Registered postal address, shown under "Contact" when set.
   legalAddress: import.meta.env.VITE_LEGAL_ADDRESS || '',
