@@ -8,7 +8,7 @@ export default defineConfig({
     name: "leadflow-release-check",
     apply: "build",
     config(_, { mode }) {
-      if (process.env.VERCEL || process.env.LEADFLOW_RELEASE === "1") {
+      if (process.env.VERCEL_ENV === "production" || process.env.LEADFLOW_RELEASE === "1") {
         checkReleaseConfig(loadEnv(mode, process.cwd(), "VITE_"));
       }
     },

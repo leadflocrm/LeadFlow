@@ -4,7 +4,7 @@
 
 The hosting integrations may release main automatically. Test a preview against an isolated staging database first. Keep production provider credentials and customer records out of staging.
 
-1. Run npm ci and npm test in backend and frontend on Node 22. In frontend run npm run build with LEADFLOW_RELEASE=1 and staging values from frontend/.env.example. Vercel builds run the same configuration checks automatically. Only a public Supabase key belongs in the browser.
+1. Run npm ci and npm test in backend and frontend on Node 22. In frontend run npm run build with LEADFLOW_RELEASE=1 and staging values from frontend/.env.example. Vercel production builds run the same configuration checks automatically. Preview builds still require their own staging API URL and public Supabase settings to sign in. Only a public Supabase key belongs in the browser.
 2. Use one API process for automated campaigns. Drain active jobs before restarting or rolling out. Startup recovery marks queued and running sends interrupted. Multiple instances and overlapping restarts still need a durable worker lease.
 3. Back up an existing database. Verify migrations through phase 14, then run backend/supabase/phase15_campaign_guard.sql. For a fresh database use backend/supabase/setup_all.sql. Before phase 15, this query should return no rows.
 

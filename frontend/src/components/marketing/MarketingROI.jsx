@@ -19,7 +19,7 @@ const PRESETS = [
 
 const rangeFor = (id) => {
   const to = new Date();
-  if (id === 'month') return { from: ymd(new Date(to.getFullYear(), to.getMonth(), 1)), to: ymd(to) };
+  if (id === 'month') return { from: ymd(new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), 1))), to: ymd(to) };
   const p = PRESETS.find(x => x.id === id);
   return { from: ymd(to.getTime() - (p.days - 1) * DAY), to: ymd(to) };
 };
