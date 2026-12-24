@@ -154,14 +154,22 @@ const ROUTES = [
     funnel: [{ name: 'New', value: 46 }, { name: 'Contacted', value: 71 }, { name: 'In Progress', value: 52 }, { name: 'Closed', value: 12 }] })],
   [/\/api\/analytics\/sources$/, () => SOURCES.map((name, i) => ({ name, value: [96, 27, 41, 18, 22, 10][i] }))],
   [/\/api\/analytics\/performance$/, () => TEAM.slice(1).map((u, i) => ({ name: u.name, leads: [61, 48, 22][i] }))],
-  [/\/api\/marketing\/roi/, () => {
+  [/\/api\/marketing\/roi/, (_, query) => {
+    const from = query.get('from') || day(29);
+    const to = query.get('to') || day(0);
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+    const daily = Array.from({ length: days }, (_, i) => ({
+      ...DAILY[i % DAILY.length], date: new Date(Date.parse(from) + i * 86400000).toISOString().slice(0,10)
+    }));
+    const recent = LEADS.map(l => ({ ...l, created_at: l.createdAt, deal_value: l.dealValue }));
+    const statuses = STATUSES.map(label => ({ label, value: recent.filter(l => l.status === label).length }));
     const t = CAMPAIGNS.reduce((a, c) => ({ ...a, spend: a.spend + c.spend, leads: a.leads + c.leads, contacted: a.contacted + c.contacted, qualified: a.qualified + c.qualified, won: a.won + c.won, revenue: a.revenue + c.revenue }), { spend: 0, leads: 0, contacted: 0, qualified: 0, won: 0, revenue: 0 });
-    return { range: { from: day(29), to: day(0) }, currency: 'INR',
+    return { range: { from, to }, recent, statuses, hot: recent.filter(l => l.priority === 'high' && l.status === 'New').length, currency: 'INR',
       totals: { ...t, cpl: Math.round(t.spend / t.leads), costPerWon: Math.round(t.spend / t.won), roas: Math.round((t.revenue / t.spend) * 100) / 100, avgResponseMinutes: 11 },
       funnel: [{ stage: 'Leads', count: t.leads }, { stage: 'Contacted', count: t.contacted }, { stage: 'Qualified', count: t.qualified }, { stage: 'Won', count: t.won }],
       campaigns: CAMPAIGNS, sources: CAMPAIGNS.map(c => ({ ...c, key: c.label, platformLabel: null })),
       leaderboard: TEAM.slice(0, 3).map((u, i) => ({ key: u.id, userId: u.id, name: u.name, role: u.role === 'admin' ? 'Manager' : 'Employee', leads: [44, 81, 63][i], qualified: [12, 30, 20][i], won: [2, 6, 4][i], revenue: [1800000, 7600000, 3900000][i], conversionRate: [4.5, 7.4, 6.3][i], onTimeRate: [88, 94, 71][i], avgResponseMinutes: [9, 6, 17][i] })),
-      daily: DAILY, truncated: false };
+      daily, truncated: false };
   }],
   [/\/api\/sequences\/[^/]+\/enrollments$/, () => LEADS.slice(0, 6).map((l, i) => ({ id: `en${i}`, status: ['active', 'active', 'completed', 'stopped', 'active', 'stopped'][i], stop_reason: [null, null, null, 'replied', null, 'won'][i], current_step: i % 4, next_run_at: ahead(i * 90), last_error: i === 4 ? 'Lead has no email address.' : null, leads: { id: l.id, name: l.name, phone: l.phone, email: l.email } }))],
   [/\/api\/sequences$/, () => SEQUENCES],

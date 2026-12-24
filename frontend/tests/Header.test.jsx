@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+vi.mock("../src/supabaseClient", () => ({ supabase: {} }));
 
 const mockUser = { name: 'John Doe', role: 'admin' };
 

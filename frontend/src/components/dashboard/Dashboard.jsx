@@ -22,48 +22,43 @@ const Dashboard = () => {
   const { authFetch, user } = useAuth();
   const [days, setDays] = useState(30);
   const [report, setReport] = useState(null); // { now, before }
-  const [leads, setLeads] = useState(null);
+  const [attempt, retry] = useState(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let alive = true;
-    const roi = (from, to) => authFetch(`${API}/api/marketing/roi?from=${ymd(from)}&to=${ymd(to)}`);
+    setReport(null);
+    setError('');
+    const roi = (from, to, extra = '') => authFetch(`${API}/api/marketing/roi?from=${ymd(from)}&to=${ymd(to)}${extra}`);
     const now = Date.now();
-    Promise.all([roi(now - (days - 1) * DAY, now), roi(now - (2 * days - 1) * DAY, now - days * DAY)]).then(([a, b]) => {
+    Promise.all([
+      roi(now - (days - 1) * DAY, now, '&dashboard=1'),
+      roi(now - (2 * days - 1) * DAY, now - days * DAY).catch(() => null)
+    ]).then(([a, b]) => {
       if (!alive) return;
-      if (!a.ok) return setError(a.data?.message || 'Could not load your numbers.');
-      setError('');
-      setReport({ now: a.data, before: b.ok ? b.data.totals : {} });
-    }).catch(() => alive && setError('Could not reach the server. Check that it is running, then reload.'));
+      if (!a.ok || !Array.isArray(a.data?.recent)) return setError('Dashboard unavailable. Check the API and try again.');
+      const compare = b?.ok && !b.data.truncated && !a.data.truncated;
+      setReport({ now: a.data, before: compare ? b.data.totals : {} });
+      if (a.data.truncated) setError('Partial report. Choose a shorter date range.');
+      else if (!compare) setError('Previous period unavailable. Comparisons are hidden.');
+    }).catch(() => alive && setError('Could not reach the server.'));
     return () => { alive = false; };
-  }, [authFetch, days]);
+  }, [authFetch, days, attempt]);
 
-  useEffect(() => {
-    let alive = true;
-    // The leads API returns camelCase; the lead list reads snake_case.
-    authFetch(`${API}/api/leads`).then(r => {
-      if (alive) setLeads(r.ok ? r.data.map(l => ({ ...l, created_at: l.created_at || l.createdAt, deal_value: l.deal_value ?? l.dealValue ?? 0 })) : []);
-    }).catch(() => alive && setLeads([]));
-    return () => { alive = false; };
-  }, [authFetch]);
-
-  if (error && !report) return <div className="dash"><div className="eg-page"><p role="alert">{error}</p></div></div>;
-  if (!report || !leads) return <div className="dash"><PageSkeleton label="Loading dashboard" /></div>;
+  if (error && !report) return <div className="dash"><div className="eg-page"><p role="alert">{error}</p>
+    <button className="eg-btn" onClick={() => retry(n => n + 1)}>Try again</button></div></div>;
+  if (!report) return <div className="dash"><PageSkeleton label="Loading dashboard" /></div>;
 
   const { now: data, before } = report;
+  const { recent: leads, statuses, hot } = data;
   const t = data.totals;
   const money = (v, opts) => formatMoney(v, data.currency, opts);
   const short = (v) => money(v, { compact: true, decimals: 1 });
 
-  const today = new Date().toDateString();
-  const newToday = leads.filter(l => new Date(l.created_at).toDateString() === today).length;
-  const hot = leads.filter(l => l.priority === 'high' && l.status === 'New').length;
-
-  const statuses = Object.entries(leads.reduce((m, l) => ({ ...m, [l.status || 'New']: (m[l.status || 'New'] || 0) + 1 }), {}))
-    .map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  const newToday = data.daily.at(-1)?.leads ?? 0;
   const funnel = data.funnel.map((f, i) => ({
     label: f.stage, value: f.count,
-    note: i && data.funnel[i - 1].count ? `${Math.round((f.count / data.funnel[i - 1].count) * 100)}% of ${data.funnel[i - 1].stage.toLowerCase()}` : null,
+    note: i && t.leads ? `${Math.round((f.count / t.leads) * 100)}% of leads` : null,
   }));
   const adCampaigns = data.campaigns.filter(c => c.spend > 0).slice(0, 5);
 
@@ -73,7 +68,7 @@ const Dashboard = () => {
         <div className="eg-head">
           <div>
             <h1>{greeting()}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
-            <p>{newToday} new lead{newToday === 1 ? '' : 's'} today{hot ? ` · ${hot} high-priority not contacted yet` : ''}</p>
+            <p>{newToday} new lead{newToday === 1 ? '' : 's'} today (UTC){hot ? ` · ${hot} high-priority new in this period` : ''}</p>
           </div>
           <div className="eg-actions">
             <RangeChips value={days} onChange={setDays} />
@@ -117,7 +112,7 @@ const Dashboard = () => {
               <RankBars rows={data.sources.slice(0, 6).map(s => ({ label: s.label, value: s.leads }))} />
             </section>
             <section className="eg-card">
-              <CardHead title="All leads by status" />
+              <CardHead title="Leads by status" />
               <RankBars rows={statuses} empty="No leads yet." />
             </section>
           </div>

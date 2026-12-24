@@ -8,7 +8,7 @@ describe('Legal pages', () => {
   it('renders the Terms of Service', () => {
     render(<MemoryRouter><Terms /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Service' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy-policy');
   });
 
   it('renders the Privacy Policy with a contact address', () => {

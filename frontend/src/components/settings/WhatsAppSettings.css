@@ -295,3 +295,12 @@
   cursor: not-allowed;
   background-color: var(--app-surface);
 }
+
+.whatsapp-container, .whatsapp-field, .whatsapp-form, .whatsapp-title-group { min-width: 0; overflow-wrap: anywhere; }
+.whatsapp-input { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 720px) {
+  .whatsapp-container { padding: 16px; gap: 16px; }
+  .whatsapp-section-header, .whatsapp-guide-card { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .whatsapp-grid-2 { grid-template-columns: minmax(0,1fr); }
+  .whatsapp-field > div { min-width: 0; }
+}

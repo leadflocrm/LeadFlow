@@ -1,148 +1,108 @@
-import React, { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import React, { useEffect, useState } from 'react';
+import { Download, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { formatMoney } from '../../utils/money';
 import AIInsightsWidget from '../ai/AIInsightsWidget';
 import PageSkeleton from '../ui/PageSkeleton';
-import { CardHead, RankBars } from '../ui/Charts';
+import { CardHead, RangeChips, RankBars, TrendChart } from '../ui/Charts';
 import '../engage/engage.css';
 import '../ui/Charts.css';
 import './AnalyticsDashboard.css';
-import { useReducedMotion } from '../../utils/motion';
-import { useMoney } from '../../utils/money';
-import { tooltipStyle, axisTick, gridStroke } from '../../utils/chartStyle';
-import { asArray } from '../../utils/asArray';
 
-const AnalyticsDashboard = () => {
-  const reduceMotion = useReducedMotion();
-  const money = useMoney();
-  const [summary, setSummary] = useState({ total: 0, conversionRate: 0, revenue: 0, funnel: [] });
-  const [sources, setSources] = useState([]);
-  const [performance, setPerformance] = useState([]);
-  const [loading, setLoading] = useState(true);
+function exportDaily({ daily, range }) {
+  const rows = daily.map(d => [d.date, Number(d.leads), Number(d.won)].join(','));
+  const url = URL.createObjectURL(new Blob([['Created (UTC),Leads,Won', ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `leadflow-${range.from}-${range.to}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export default function AnalyticsDashboard() {
   const { authFetch } = useAuth();
+  const [days, setDays] = useState(30);
+  const [reload, refresh] = useState(0);
+  const [report, setReport] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [sort, setSort] = useState('won');
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    let active = true;
+    setFailed(false);
+    setReport(null);
+    const now = Date.now();
+    const date = offset => new Date(now - offset * 86400000).toISOString().slice(0, 10);
+    authFetch(`/api/marketing/roi?from=${date(days - 1)}&to=${date(0)}`).then(({ ok, data }) => {
+      if (!active) return;
+      if (!ok || !data?.totals || !data.range || !['daily','leaderboard','sources','funnel'].every(k => Array.isArray(data[k]))) {
+        setFailed(true);
+      } else setReport(data);
+    }).catch(() => active && setFailed(true));
+    return () => { active = false; };
+  }, [authFetch, days, reload]);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [sumRes, srcRes, perfRes] = await Promise.all([
-        authFetch('/api/analytics/summary'),
-        authFetch('/api/analytics/sources'),
-        authFetch('/api/analytics/performance')
-      ]);
+  const retry = () => refresh(n => n + 1);
+  if (failed) return <section className="eg-page"><p role="alert">Could not load analytics. Check your connection and permissions.</p>
+    <button className="eg-btn" onClick={retry}>Try again</button></section>;
+  if (!report) return <PageSkeleton label="Loading analytics" />;
 
-      if (sumRes.ok) setSummary(await sumRes.json());
-      if (srcRes.ok) setSources(asArray(await srcRes.json()));
-      if (perfRes.ok) setPerformance(asArray(await perfRes.json()));
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) return <PageSkeleton label="Loading analytics" />;
-
-  const sourceTotal = sources.reduce((n, x) => n + (x.value || 0), 0);
-  const sourceRows = [...sources]
-    .sort((x, y) => (y.value || 0) - (x.value || 0))
-    .map(x => ({ label: x.name, value: x.value || 0, note: sourceTotal ? `${Math.round(((x.value || 0) / sourceTotal) * 100)}% of leads` : null }));
-  const delta = summary.delta;
-
+  const { daily, totals: t, sources, leaderboard, funnel, range, currency } = report;
+  const percent = (n, total) => total ? (100 * n / total).toFixed(1) + '%' : '—';
+  const money = n => formatMoney(n, currency);
+  const team = [...leaderboard].sort((a, b) => b[sort] - a[sort]);
   return (
     <div className="eg-page analytics-v2">
       <div className="eg-head">
-        <div>
-          <h1>Performance analytics</h1>
-          <p>How leads move through your pipeline, where they come from, and who works them.</p>
+        <div><h1>Performance analytics</h1>
+          <p>Leads created {range.from} to {range.to} (UTC) and their current outcomes.</p>
+        </div>
+        <div className="eg-actions">
+          <RangeChips value={days} onChange={setDays} />
+          <button className="eg-btn" onClick={retry} aria-label="Refresh report"><RefreshCw size={15} /></button>
+          <button className="eg-btn primary" disabled={report.truncated} onClick={() => exportDaily(report)}><Download size={15} /> Daily CSV</button>
         </div>
       </div>
-
+      {report.truncated && <p role="alert">Partial results. Select a shorter period before exporting.</p>}
       <div className="kpi-row an-kpis">
-        <div className="eg-stat kpi">
-          <div className="k">Total leads</div>
-          <div className="v">{Number(summary.total || 0).toLocaleString()}</div>
-          <div className={`kpi-delta ${delta == null ? '' : delta >= 0 ? 'good' : 'bad'}`}>
-            {delta == null ? 'vs last month' : <>{delta >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />} {Math.abs(delta)}% vs last month</>}
-          </div>
-        </div>
-        <div className="eg-stat kpi">
-          <div className="k">Conversion rate</div>
-          <div className="v">{summary.conversionRate}%</div>
-          <div className="kpi-delta">Leads that closed</div>
-        </div>
-        <div className="eg-stat kpi">
-          <div className="k">Closed revenue</div>
-          <div className="v">{money(summary.revenue)}</div>
-          <div className="kpi-delta">{summary.total > 0 ? money(summary.revenue / summary.total) : money(0)} per lead</div>
-        </div>
+        {[
+          ['New leads', t.leads.toLocaleString(), t.contacted + ' contacted'],
+          ['Win rate', percent(t.won, t.leads), t.won + ' won'],
+          ['Won revenue', money(t.revenue), t.won ? money(t.revenue / t.won) + ' per win' : 'No wins yet']
+        ].map(([title, value, detail]) => <div className="eg-stat kpi" key={title}>
+          <div className="k">{title}</div><div className="v">{value}</div><div className="kpi-delta">{detail}</div>
+        </div>)}
       </div>
-
       <div className="an-grid">
+        <TrendChart title="Leads per day" data={daily} dataKey="leads" name="leads" kind="area" />
+        <TrendChart title="Wins by lead creation date" data={daily} dataKey="won" name="won" />
         <section className="eg-card">
-          <CardHead title="Conversion funnel" />
-          <div className="an-chart" role="img" aria-label="Leads at each pipeline stage">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={summary.funnel} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke={gridStroke} />
-                <XAxis dataKey="name" tick={axisTick} tickLine={false} axisLine={false} />
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={36} />
-                <Tooltip cursor={{ fill: 'var(--app-accent2)' }} {...tooltipStyle} formatter={(v) => [Number(v).toLocaleString(), 'Leads']} />
-                <Bar isAnimationActive={!reduceMotion} dataKey="value" fill="var(--app-accent)" radius={[4, 4, 0, 0]} maxBarSize={56} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <CardHead title="Sales funnel" />
+          <RankBars rows={funnel.map(f => ({ label: f.stage, value: f.count, note: t.leads ? percent(f.count, t.leads) + ' of leads' : null }))} />
         </section>
-
         <section className="eg-card">
           <CardHead title="Lead sources" />
-          <RankBars rows={sourceRows} empty="No leads yet." />
+          <RankBars rows={sources.map(s => ({ label: s.label, value: s.leads, note: s.won + ' won' }))} />
         </section>
       </div>
-
       <section className="eg-card an-table-card">
-        <CardHead title="Agent performance" />
-        <div className="an-table-wrap">
+        <div className="an-team-head"><h2>Agent performance</h2>
+          <label>Sort by <select className="eg-btn" value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="won">Wins</option><option value="leads">Leads</option><option value="revenue">Revenue</option>
+          </select></label>
+        </div>
+        <div className="an-table-wrap" tabIndex={0} role="region" aria-label="Agent performance">
           <table className="an-table">
-            <thead>
-              <tr><th>Agent</th><th className="num">Leads assigned</th><th>Share of all leads</th></tr>
-            </thead>
-            <tbody>
-              {performance.map((p, i) => {
-                const pct = Math.round((p.leads / (summary.total || 1)) * 100);
-                return (
-                  <tr key={i}>
-                    <td>
-                      <span className="an-agent">
-                        <span className="an-avatar">{(p.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}</span>
-                        {p.name}
-                      </span>
-                    </td>
-                    <td className="num">{Number(p.leads).toLocaleString()}</td>
-                    <td>
-                      <div className="an-share">
-                        <div className="an-share-track"><div style={{ width: `${Math.min(100, pct)}%` }} /></div>
-                        <span>{pct}%</span>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {performance.length === 0 && (
-                <tr><td colSpan="3" className="an-empty">No performance data yet.</td></tr>
-              )}
-            </tbody>
+            <thead><tr><th>Agent</th>{['Leads','Won','Win rate','Revenue'].map(k => <th key={k} className="num">{k}</th>)}</tr></thead>
+            <tbody>{team.map(p => <tr key={p.key}>
+              <td>{p.name}</td><td className="num">{p.leads}</td><td className="num">{p.won}</td>
+              <td className="num">{percent(p.won, p.leads)}</td><td className="num">{money(p.revenue)}</td>
+            </tr>)}
+            {!team.length && <tr><td className="an-empty" colSpan="5">No leads in this period.</td></tr>}</tbody>
           </table>
         </div>
       </section>
-
       <AIInsightsWidget />
     </div>
   );
-};
-
-export default AnalyticsDashboard;
+}

@@ -258,3 +258,19 @@
 @media (max-width: 768px) { .an-kpis { grid-template-columns: 1fr; } }
 .analytics-v2 .kpi-row { margin-bottom: 0; }
 .an-grid > .eg-card:first-child { display: flex; flex-direction: column; } .an-grid > .eg-card:first-child .an-chart { flex: 1; min-height: 280px; }
+
+.analytics-v2 .eg-actions, .an-team-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.analytics-v2 .an-grid > *, .analytics-v2 .eg-card, .analytics-v2 .eg-head > * { min-width: 0; }
+.an-team-head { justify-content: space-between; margin-bottom: 12px; }
+.an-team-head h2 { font-size: 16px; margin: 0; color: var(--app-heading); }
+.an-team-head label { color: var(--app-muted); font-size: 13px; }
+.an-team-head option { background: var(--app-surface); color: var(--app-text); }
+.analytics-v2 .an-table { min-width: 560px; }
+.analytics-v2 .an-table td:first-child { min-width: 130px; overflow-wrap: anywhere; }
+.analytics-v2 .an-table .num { white-space: nowrap; width: auto; }
+.analytics-v2 .kpi .v { overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 600px) {
+  .analytics-v2 .eg-actions { width: 100%; }
+  .analytics-v2 .eg-chips { flex-basis: 100%; }
+  .analytics-v2 .eg-chip { flex: 1; }
+}

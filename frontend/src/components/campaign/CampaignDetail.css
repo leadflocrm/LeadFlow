@@ -508,3 +508,10 @@
   justify-content: flex-end;
   margin-top: 0.5rem;
 }
+
+.cd-tabs { overflow-x: auto; }
+.cd-tab { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .cd-tabs { padding-inline: 8px; }
+  .cd-tab { padding: 12px; }
+}
